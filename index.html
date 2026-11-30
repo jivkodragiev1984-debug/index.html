@@ -1869,3 +1869,501 @@
     renderJournal();
   })();
 </script>
+<!-- ПЪЛЕН ПРЕРАБОТЕН МОДУЛ ФАЗА 1: 3 API ИЗТОЧНИКА + ПРОКСИ С РЕЗЕРВИ + РЪЧНИ ДАННИ → НОРМАЛЕН ЕЗИК -->
+<section class="card" id="sniperPhase1FullModule" style="margin-top: 16px;">
+  <div class="phase-header">
+    <div>
+      <span class="phase-tag">ФАЗА 1 • ПЪЛЕН МОДУЛ (API + ПРОКСИ + НОРМАЛЕН ЕЗИК)</span>
+      <h3 style="margin-top: 6px; margin-bottom: 2px;">Сканиране на 4 спорта + прокси достъп до външни източници</h3>
+      <div class="muted">
+        Обединява The Odds API, API-SPORTS и Sportmonks, тегли външни линкове през прокси (с резерви при отказ) и връща само четим текст.
+      </div>
+    </div>
+    <div class="row" style="gap: 8px; flex-wrap: wrap;">
+      <button type="button" class="button sm" id="p1FullScanBtn">Сканирай 4 спорта</button>
+      <button type="button" class="secondary sm" id="p1FullFetchUrlBtn">Изтегли линк през прокси</button>
+      <button type="button" class="secondary sm" id="p1FullRefreshTextBtn">Обнови нормален текст</button>
+      <button type="button" class="secondary sm" id="p1FullSendP3Btn">Прати към Фаза 3</button>
+    </div>
+  </div>
+
+  <div class="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px;">
+    <div>
+      <label for="p1FullOddsKey">The Odds API ключ</label>
+      <input type="password" id="p1FullOddsKey" placeholder="Ключ за The Odds API" />
+    </div>
+    <div>
+      <label for="p1FullApiSportsKey">API-SPORTS ключ</label>
+      <input type="password" id="p1FullApiSportsKey" placeholder="Ключ за API-SPORTS" />
+    </div>
+    <div>
+      <label for="p1FullSportmonksKey">Sportmonks токен</label>
+      <input type="password" id="p1FullSportmonksKey" placeholder="Токен за Sportmonks" />
+    </div>
+    <div>
+      <label for="p1FullProxyUrl">Прокси адрес (по избор)</label>
+      <input type="text" id="p1FullProxyUrl" placeholder="https://.../proxy?url= (има резервни)" />
+    </div>
+  </div>
+
+  <div class="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px;">
+    <div>
+      <label for="p1FullExternalUrl">Външен сайт / CSV / API URL (през прокси)</label>
+      <input type="text" id="p1FullExternalUrl" placeholder="https://..." />
+    </div>
+    <div>
+      <label for="p1FullSportFilter">Филтър по спорт</label>
+      <select id="p1FullSportFilter">
+        <option value="ALL">Всички 4 спорта (Футбол, Баскетбол, Хокей, Тенис)</option>
+        <option value="Soccer">Футбол</option>
+        <option value="Basketball">Баскетбол</option>
+        <option value="Hockey">Хокей</option>
+        <option value="Tennis">Тенис</option>
+      </select>
+    </div>
+  </div>
+
+  <div style="margin-top: 10px;">
+    <label for="p1FullManualInput">Ръчни бележки / CSV / външни данни (резервен канал)</label>
+    <textarea
+      id="p1FullManualInput"
+      rows="3"
+      placeholder="Постави тук ръчни бележки, CSV редове или текст от сайт, който не се тегли автоматично..."
+    ></textarea>
+  </div>
+
+  <div style="margin-top: 10px;">
+    <label for="p1FullPlainResult">Обобщение на нормален език (без суров JSON)</label>
+    <textarea
+      id="p1FullPlainResult"
+      rows="7"
+      readonly
+      placeholder="Тук ще излиза пълното обобщение на нормален език за преглед и за Фаза 3..."
+    ></textarea>
+  </div>
+
+  <div id="p1FullTableBox" style="margin-top: 10px; overflow-x: auto;"></div>
+  <div class="mini-note" id="p1FullStatusLine" style="margin-top: 8px;">Готов. Въведи ключове, външен линк или ръчни бележки.</div>
+</section>
+
+<script>
+(function () {
+  const STORE = {
+    odds: "sniper_p1_full_odds_v1",
+    apisports: "sniper_p1_full_apisports_v1",
+    sportmonks: "sniper_p1_full_sportmonks_v1",
+    proxy: "sniper_p1_full_proxy_v1",
+    extUrl: "sniper_p1_full_ext_url_v1",
+    manual: "sniper_p1_full_manual_v1"
+  };
+
+  const FALLBACK_PROXIES = [
+    "https://api.allorigins.win/raw?url=",
+    "https://corsproxy.io/?"
+  ];
+
+  const dom = {
+    scanBtn: document.getElementById("p1FullScanBtn"),
+    fetchUrlBtn: document.getElementById("p1FullFetchUrlBtn"),
+    refreshBtn: document.getElementById("p1FullRefreshTextBtn"),
+    sendP3Btn: document.getElementById("p1FullSendP3Btn"),
+    oddsKey: document.getElementById("p1FullOddsKey"),
+    apiSportsKey: document.getElementById("p1FullApiSportsKey"),
+    sportmonksKey: document.getElementById("p1FullSportmonksKey"),
+    proxyUrl: document.getElementById("p1FullProxyUrl"),
+    extUrl: document.getElementById("p1FullExternalUrl"),
+    sportFilter: document.getElementById("p1FullSportFilter"),
+    manualInput: document.getElementById("p1FullManualInput"),
+    plainResult: document.getElementById("p1FullPlainResult"),
+    tableBox: document.getElementById("p1FullTableBox"),
+    statusLine: document.getElementById("p1FullStatusLine")
+  };
+
+  let stateMatches = [];
+  let stateSourceNotes = ["Изчаква сканиране."];
+  let stateExternalPlain = "";
+
+  function setStatus(text) {
+    if (dom.statusLine) dom.statusLine.textContent = text;
+  }
+
+  function loadConfig() {
+    try {
+      if (dom.oddsKey) dom.oddsKey.value = localStorage.getItem(STORE.odds) || "";
+      if (dom.apiSportsKey) dom.apiSportsKey.value = localStorage.getItem(STORE.apisports) || "";
+      if (dom.sportmonksKey) dom.sportmonksKey.value = localStorage.getItem(STORE.sportmonks) || "";
+      if (dom.proxyUrl) dom.proxyUrl.value = localStorage.getItem(STORE.proxy) || "";
+      if (dom.extUrl) dom.extUrl.value = localStorage.getItem(STORE.extUrl) || "";
+      if (dom.manualInput) dom.manualInput.value = localStorage.getItem(STORE.manual) || "";
+    } catch (_) {}
+  }
+
+  function saveConfig() {
+    try {
+      if (dom.oddsKey) localStorage.setItem(STORE.odds, dom.oddsKey.value.trim());
+      if (dom.apiSportsKey) localStorage.setItem(STORE.apisports, dom.apiSportsKey.value.trim());
+      if (dom.sportmonksKey) localStorage.setItem(STORE.sportmonks, dom.sportmonksKey.value.trim());
+      if (dom.proxyUrl) localStorage.setItem(STORE.proxy, dom.proxyUrl.value.trim());
+      if (dom.extUrl) localStorage.setItem(STORE.extUrl, dom.extUrl.value.trim());
+      if (dom.manualInput) localStorage.setItem(STORE.manual, dom.manualInput.value);
+    } catch (_) {}
+  }
+
+  // Преобразува JSON / CSV / текст в нормален език без сурови JSON структури
+  function toPlainLanguage(rawText, sourceLabel) {
+    const clean = String(rawText || "").trim();
+    if (!clean) return `Няма данни от ${sourceLabel}.`;
+
+    if (clean.startsWith("{") || clean.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(clean);
+        const lines = [`Данни от ${sourceLabel} (нормален текст):`];
+        const walk = (node, prefix, depth) => {
+          if (depth > 3 || lines.length >= 45) return;
+          if (Array.isArray(node)) {
+            node.slice(0, 10).forEach((el, i) => {
+              walk(el, `${prefix ? prefix + " " : ""}#${i + 1}`, depth + 1);
+            });
+          } else if (node && typeof node === "object") {
+            const parts = [];
+            for (const [k, v] of Object.entries(node)) {
+              if (v === null || v === undefined || v === "") continue;
+              if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+                parts.push(`${k}: ${v}`);
+              } else {
+                if (parts.length) {
+                  lines.push(`${prefix ? prefix + " — " : ""}${parts.join(", ")}`);
+                  parts.length = 0;
+                }
+                walk(v, prefix ? `${prefix} / ${k}` : k, depth + 1);
+              }
+            }
+            if (parts.length && lines.length < 45) {
+              lines.push(`${prefix ? prefix + " — " : ""}${parts.join(", ")}`);
+            }
+          } else {
+            lines.push(`${prefix ? prefix + ": " : ""}${String(node)}`);
+          }
+        };
+        walk(parsed, "", 0);
+        return lines.join("\n");
+      } catch (_) {}
+    }
+
+    const rows = clean
+      .split(/\r?\n/)
+      .map((r) => r.trim())
+      .filter(Boolean)
+      .slice(0, 45);
+
+    return [`Данни от ${sourceLabel}:`, ...rows].join("\n");
+  }
+
+  function formatProxyEndpoint(proxyBase, targetUrl) {
+    if (!proxyBase) return targetUrl;
+    if (proxyBase.includes("{url}")) {
+      return proxyBase.replace("{url}", encodeURIComponent(targetUrl));
+    }
+    return `${proxyBase}${encodeURIComponent(targetUrl)}`;
+  }
+
+  async function requestWithProxyChain(targetUrl, customProxy) {
+    const list = customProxy
+      ? [customProxy, ...FALLBACK_PROXIES.filter((p) => p !== customProxy), ""]
+      : [...FALLBACK_PROXIES, ""];
+
+    for (const proxyBase of list) {
+      const endpoint = formatProxyEndpoint(proxyBase, targetUrl);
+      try {
+        const res = await fetch(endpoint);
+        if (!res.ok) continue;
+        const body = await res.text();
+        if (body && body.trim()) {
+          return {
+            ok: true,
+            body,
+            channel: proxyBase ? `прокси (${proxyBase})` : "директна връзка"
+          };
+        }
+      } catch (_) {}
+    }
+    return { ok: false, body: "", channel: "" };
+  }
+
+  async function fetchOddsApi(apiKey) {
+    if (!apiKey) return { rows: [], msg: "The Odds API: няма ключ." };
+    const targets = [
+      { sport: "Soccer", key: "soccer_epl" },
+      { sport: "Basketball", key: "basketball_nba" },
+      { sport: "Hockey", key: "icehockey_nhl" },
+      { sport: "Tennis", key: "tennis_atp_canadian_open" }
+    ];
+
+    const rows = [];
+    let active = 0;
+
+    for (const t of targets) {
+      try {
+        const url = `https://api.the-odds-api.com/v4/sports/${t.key}/odds/?apiKey=${encodeURIComponent(apiKey)}&regions=eu&markets=h2h&oddsFormat=decimal`;
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const games = await res.json();
+        if (!Array.isArray(games) || !games.length) continue;
+        active++;
+
+        games.slice(0, 5).forEach((g) => {
+          const book = g.bookmakers && g.bookmakers[0];
+          const market = book && book.markets && book.markets[0];
+          const outcomes = (market && market.outcomes) || [];
+          const best = outcomes.length
+            ? outcomes.reduce((a, b) => ((Number(b.price) || 0) > (Number(a.price) || 0) ? b : a), outcomes[0])
+            : null;
+          const price = best ? Number(best.price) : null;
+
+          rows.push({
+            sport: t.sport,
+            match: `${g.home_team || "Домакин"} - ${g.away_team || "Гост"}`,
+            pick: best ? best.name : "H2H",
+            odds: price && price > 1 ? price : null,
+            sources: ["The Odds API"],
+            note: book ? `Букмейкър: ${book.title}` : ""
+          });
+        });
+      } catch (_) {}
+    }
+
+    return {
+      rows,
+      msg: active > 0 ? `The Odds API: ${rows.length} срещи.` : "The Odds API: няма активни мачове или лимитът е достигнат."
+    };
+  }
+
+  async function fetchApiSports(apiKey) {
+    if (!apiKey) return { rows: [], msg: "API-SPORTS: няма ключ." };
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await fetch(`https://v3.football.api-sports.io/fixtures?date=${today}`, {
+        headers: { "x-apisports-key": apiKey }
+      });
+      if (!res.ok) return { rows: [], msg: `API-SPORTS: статус ${res.status}.` };
+      const json = await res.json();
+      const list = Array.isArray(json.response) ? json.response.slice(0, 6) : [];
+      const rows = list.map((f) => ({
+        sport: "Soccer",
+        match: `${f.teams?.home?.name || "Домакин"} - ${f.teams?.away?.name || "Гост"}`,
+        pick: "Мач / Статистика",
+        odds: null,
+        sources: ["API-SPORTS"],
+        note: f.league?.name ? `Лига: ${f.league.name}` : ""
+      }));
+      return { rows, msg: `API-SPORTS: ${rows.length} срещи.` };
+    } catch (_) {
+      return { rows: [], msg: "API-SPORTS: неуспешна връзка." };
+    }
+  }
+
+  async function fetchSportmonks(token) {
+    if (!token) return { rows: [], msg: "Sportmonks: няма токен." };
+    try {
+      const res = await fetch(`https://api.sportmonks.com/v3/football/fixtures?api_token=${encodeURIComponent(token)}&per_page=5`);
+      if (!res.ok) return { rows: [], msg: `Sportmonks: статус ${res.status}.` };
+      const json = await res.json();
+      const list = Array.isArray(json.data) ? json.data.slice(0, 5) : [];
+      const rows = list.map((m) => ({
+        sport: "Soccer",
+        match: m.name || `Среща #${m.id}`,
+        pick: "Пазар / Преглед",
+        odds: null,
+        sources: ["Sportmonks"],
+        note: m.starting_at ? `Начало: ${m.starting_at}` : ""
+      }));
+      return { rows, msg: `Sportmonks: ${rows.length} срещи.` };
+    } catch (_) {
+      return { rows: [], msg: "Sportmonks: неуспешна връзка." };
+    }
+  }
+
+  function mergeMatches(rawRows) {
+    const map = new Map();
+    for (const r of rawRows) {
+      const key = `${r.sport}::${r.match.toLowerCase().replace(/\s+/g, " ").trim()}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          sport: r.sport,
+          match: r.match,
+          pick: r.pick,
+          odds: r.odds,
+          sources: [...r.sources],
+          notes: r.note ? [r.note] : []
+        });
+      } else {
+        const cur = map.get(key);
+        r.sources.forEach((s) => {
+          if (!cur.sources.includes(s)) cur.sources.push(s);
+        });
+        if (r.odds && (!cur.odds || r.odds > cur.odds)) {
+          cur.odds = r.odds;
+          if (r.pick) cur.pick = r.pick;
+        }
+        if (r.note && !cur.notes.includes(r.note)) cur.notes.push(r.note);
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  function renderOutput() {
+    const selectedSport = dom.sportFilter ? dom.sportFilter.value : "ALL";
+    const visible = selectedSport === "ALL"
+      ? stateMatches
+      : stateMatches.filter((m) => m.sport === selectedSport);
+
+    const manualText = (dom.manualInput?.value || "").trim();
+    const outLines = [
+      `Фаза 1 обобщение: показани са ${visible.length} срещи (${selectedSport === "ALL" ? "всички 4 спорта" : selectedSport}).`,
+      ...stateSourceNotes
+    ];
+
+    if (visible.length) {
+      outLines.push("Обединени срещи:");
+      visible.slice(0, 15).forEach((m, idx) => {
+        const oddTxt = m.odds ? ` | коеф. ${Number(m.odds).toFixed(2)}` : "";
+        const srcTxt = ` | източници: ${m.sources.join(", ")}`;
+        const noteTxt = m.notes.length ? ` (${m.notes.join("; ")})` : "";
+        outLines.push(`${idx + 1}. [${m.sport}] ${m.match} — избор: ${m.pick}${oddTxt}${srcTxt}${noteTxt}`);
+      });
+    } else {
+      outLines.push("Няма срещи от API-тата за избрания филтър.");
+    }
+
+    if (stateExternalPlain) {
+      outLines.push("\n--- Данни от външен линк (през прокси) ---");
+      outLines.push(stateExternalPlain);
+    }
+
+    if (manualText) {
+      const manualLines = manualText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      outLines.push("\n--- Ръчни бележки / CSV ---");
+      manualLines.forEach((l) => outLines.push(`- ${l}`));
+    }
+
+    const finalPlain = outLines.join("\n");
+    if (dom.plainResult) dom.plainResult.value = finalPlain;
+    window.sniperPhase1FullSummary = finalPlain;
+    window.sniperPhase1FullMatches = visible;
+
+    if (dom.tableBox) {
+      if (!visible.length) {
+        dom.tableBox.innerHTML = "";
+        return;
+      }
+      const rowsHtml = visible.slice(0, 20).map((m) => `
+        <tr>
+          <td style="padding:6px; border-bottom:1px solid #ddd;">${m.sport}</td>
+          <td style="padding:6px; border-bottom:1px solid #ddd;">${m.match}</td>
+          <td style="padding:6px; border-bottom:1px solid #ddd;">${m.pick}</td>
+          <td style="padding:6px; border-bottom:1px solid #ddd;">${m.odds ? Number(m.odds).toFixed(2) : "-"}</td>
+          <td style="padding:6px; border-bottom:1px solid #ddd;">${m.sources.join(", ")}</td>
+        </tr>
+      `).join("");
+
+      dom.tableBox.innerHTML = `
+        <table style="width:100%; border-collapse:collapse; font-size:13px;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:6px; border-bottom:2px solid #ccc;">Спорт</th>
+              <th style="text-align:left; padding:6px; border-bottom:2px solid #ccc;">Среща</th>
+              <th style="text-align:left; padding:6px; border-bottom:2px solid #ccc;">Избор</th>
+              <th style="text-align:left; padding:6px; border-bottom:2px solid #ccc;">Коеф.</th>
+              <th style="text-align:left; padding:6px; border-bottom:2px solid #ccc;">Източници</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+  }
+
+  async function runScan() {
+    saveConfig();
+    setStatus("Сканиране на 4-те спорта по наличните API ключове...");
+
+    const [oddsRes, apiSportsRes, sportmonksRes] = await Promise.all([
+      fetchOddsApi((dom.oddsKey?.value || "").trim()),
+      fetchApiSports((dom.apiSportsKey?.value || "").trim()),
+      fetchSportmonks((dom.sportmonksKey?.value || "").trim())
+    ]);
+
+    stateMatches = mergeMatches([
+      ...oddsRes.rows,
+      ...apiSportsRes.rows,
+      ...sportmonksRes.rows
+    ]);
+    stateSourceNotes = [oddsRes.msg, apiSportsRes.msg, sportmonksRes.msg];
+
+    renderOutput();
+    setStatus(`Готово: обединени са ${stateMatches.length} срещи на нормален език.`);
+  }
+
+  async function runExternalFetch() {
+    saveConfig();
+    const target = (dom.extUrl?.value || "").trim();
+    if (!target) {
+      setStatus("Въведи линк към външен сайт, CSV или API.");
+      return;
+    }
+
+    setStatus("Изтегляне на външния линк през прокси...");
+    const proxyVal = (dom.proxyUrl?.value || "").trim();
+    const result = await requestWithProxyChain(target, proxyVal);
+
+    if (!result.ok) {
+      setStatus("Неуспешно изтегляне през прокси. Можеш да поставиш данните ръчно по-долу.");
+      return;
+    }
+
+    stateExternalPlain = toPlainLanguage(result.body, `${target} чрез ${result.channel}`);
+    renderOutput();
+    setStatus(`Външният линк е изтеглен през ${result.channel} и обърнат в нормален текст.`);
+  }
+
+  function refreshPlainText() {
+    saveConfig();
+    renderOutput();
+    setStatus("Обобщението на нормален език е обновено.");
+  }
+
+  function sendToPhase3() {
+    saveConfig();
+    renderOutput();
+    const text = (dom.plainResult?.value || "").trim();
+    if (!text) {
+      setStatus("Няма подготвен текст за Фаза 3.");
+      return;
+    }
+
+    const p3Box = document.getElementById("agentExtraContext");
+    if (!p3Box) {
+      setStatus("Текстът е готов (window.sniperPhase1FullSummary), но #agentExtraContext не е намерено.");
+      return;
+    }
+
+    const block = `[Phase 1 Full Plain Digest]\n${text}`;
+    p3Box.value = p3Box.value.trim() ? `${p3Box.value.trim()}\n\n${block}` : block;
+    p3Box.dispatchEvent(new Event("input", { bubbles: true }));
+    p3Box.dispatchEvent(new Event("change", { bubbles: true }));
+    setStatus("Обобщението на нормален език е изпратено към Фаза 3.");
+  }
+
+  loadConfig();
+  renderOutput();
+
+  dom.scanBtn?.addEventListener("click", runScan);
+  dom.fetchUrlBtn?.addEventListener("click", runExternalFetch);
+  dom.refreshBtn?.addEventListener("click", refreshPlainText);
+  dom.sendP3Btn?.addEventListener("click", sendToPhase3);
+  dom.sportFilter?.addEventListener("change", renderOutput);
+})();
+</script>
