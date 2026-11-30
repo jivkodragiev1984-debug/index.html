@@ -1,226 +1,486 @@
 <!DOCTYPE html>
 <html lang="bg">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Sniper System v3.6 — Full APK + AI + Targeted API + Supabase</title>
-<style>
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { background: #0d1117; color: #c9d1d9; margin: 0; padding: 12px; padding-bottom: 84px; }
-  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-  h2 { margin: 0 0 10px 0; font-size: 16px; color: #58a6ff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .sub-tag { font-size: 11px; color: #3fb950; background: rgba(35, 134, 54, 0.2); border: 1px solid #238636; padding: 2px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
-  label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 4px; }
-  input, textarea, select { width: 100%; background: #0d1117; color: #f0f6fc; border: 1px solid #30363d; border-radius: 8px; padding: 10px; font-size: 14px; margin-bottom: 8px; }
-  input:focus, textarea:focus, select:focus { outline: none; border-color: #58a6ff; }
-  input[readonly] { background: #11161d; color: #3fb950; font-weight: 700; }
-  textarea { resize: vertical; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .col { flex: 1; min-width: 120px; }
-  .btn { width: 100%; padding: 11px 12px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; color: #fff; background: #21262d; margin-bottom: 6px; transition: opacity 0.15s, transform 0.05s; }
-  .btn:active { opacity: 0.85; transform: scale(0.99); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn-blue { background: #1f6feb; }
-  .btn-purple { background: #8957e5; }
-  .btn-green { background: #238636; }
-  .btn-red { background: #da3633; }
-  .btn-sm { padding: 7px 10px; font-size: 12px; width: auto; margin: 0; }
-  .chk-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
-  .chk-row input { width: 18px; height: 18px; margin: 0; }
-  .stat-bar { display: flex; justify-content: space-between; background: #0d1117; padding: 10px; border-radius: 8px; border: 1px solid #30363d; margin-bottom: 10px; text-align: center; gap: 6px; flex-wrap: wrap; }
-  .stat-box { flex: 1; min-width: 72px; }
-  .stat-box span { display: block; font-size: 11px; color: #8b949e; }
-  .stat-box strong { display: block; font-size: 14px; color: #f0f6fc; margin-top: 2px; }
-  .link-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; margin-bottom: 6px; }
-  .link-btn { background: none; border: none; color: #58a6ff; font-size: 12px; padding: 2px 0; cursor: pointer; font-weight: 600; text-decoration: underline; }
-  .drawer { display: none; background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 10px; margin-top: 8px; margin-bottom: 8px; }
-  .drawer.open { display: block; }
-  .status-box { border-radius: 8px; padding: 10px; font-size: 13px; line-height: 1.45; margin-top: 8px; white-space: pre-wrap; word-break: break-word; }
-  .status-ok { background: rgba(35, 134, 54, 0.16); border: 1px solid #238636; color: #7ee787; }
-  .status-err { background: rgba(218, 54, 51, 0.16); border: 1px solid #da3633; color: #ff7b72; }
-  .status-info { background: rgba(31, 111, 235, 0.15); border: 1px solid #1f6feb; color: #79c0ff; }
-  .candidate-item { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 10px; margin-top: 8px; }
-  .candidate-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .candidate-title { font-weight: 700; color: #f0f6fc; font-size: 14px; }
-  .candidate-meta { font-size: 12px; color: #8b949e; margin-top: 4px; }
-  .layer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-  .layer-box { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 8px; }
-  .layer-box small { color: #8b949e; display: block; font-size: 11px; }
-  .layer-box strong { color: #f0f6fc; font-size: 13px; }
-  .log-item { border-bottom: 1px solid #21262d; padding: 8px 0; font-size: 12px; }
-  .log-item:last-child { border-bottom: none; }
-  .muted { color: #8b949e; font-size: 12px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sniper System v3.6 FULL</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --card-2: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #1f6feb;
+      --accent-hover: #388bfd;
+      --purple: #6e40c9;
+      --purple-hover: #8957e5;
+      --green: #238636;
+      --green-hover: #2ea043;
+      --red-bg: rgba(248, 81, 73, 0.14);
+      --red-border: #f85149;
+      --ok-bg: rgba(63, 185, 80, 0.14);
+      --ok-border: #3fb950;
+      --info-bg: rgba(56, 139, 253, 0.14);
+      --info-border: #58a6ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      background: rgba(63, 185, 80, 0.15);
+      color: #7ee787;
+      border: 1px solid rgba(63, 185, 80, 0.4);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    .check-row input { width: auto; }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--accent); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-purple { background: var(--purple); }
+    .btn-purple:hover:not(:disabled) { background: var(--purple-hover); }
+
+    .btn-green { background: var(--green); width: auto; padding: 10px 16px; }
+    .btn-green:hover:not(:disabled) { background: var(--green-hover); }
+
+    .btn-dark {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: #da3633;
+      width: auto;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .inline-key {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .drawer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: #58a6ff;
+      padding: 0;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .drawer {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .drawer.open { display: block; }
+
+    .status-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .status-info {
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: #a5d6ff;
+    }
+
+    .status-ok {
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: #aff5b4;
+    }
+
+    .status-err {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: #ffa198;
+    }
+
+    .candidate-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .candidate-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .candidate-title { font-weight: 700; font-size: 14px; }
+    .candidate-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .btn-sm {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 520px) {
+      .summary-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .summary-label { font-size: 11px; color: var(--muted); }
+    .summary-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+    .layers-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .layers-grid { grid-template-columns: 1fr; }
+    }
+
+    .layer-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+    }
+
+    .layer-title { font-weight: 700; margin-bottom: 4px; }
+
+    .log-item {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 0;
+      font-size: 13px;
+    }
+
+    .log-item:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
 </head>
 <body>
-
-  <!-- 1. Банка и лиги -->
-  <div class="card">
-    <h2>
-      <span>⚙️ Настройки на банката и лигите</span>
-      <span class="sub-tag">v3.6 FULL</span>
-    </h2>
-    <div class="row">
-      <div class="col">
-        <label for="bankroll">Банка (EUR):</label>
-        <input id="bankroll" type="text" inputmode="decimal" value="200.00">
+  <div class="app">
+    <div class="card">
+      <div class="header-row">
+        <div class="muted">Банка и лимити</div>
+        <span class="badge">v3.6 FULL</span>
       </div>
-      <div class="col">
-        <label for="unit-val">1 Unit (1%):</label>
-        <input id="unit-val" type="text" value="2.00 EUR" readonly>
+      <div class="grid-2">
+        <div>
+          <label for="bankroll">Банка (EUR):</label>
+          <input id="bankroll" type="text" value="200.00" />
+        </div>
+        <div>
+          <label for="unit-val">1 Unit (1%):</label>
+          <input id="unit-val" type="text" value="2.00 EUR" readonly />
+        </div>
       </div>
+      <label class="check-row">
+        <input id="block-a" type="checkbox" checked />
+        <span>Block A (Голове / 1H AH0 / Team Totals)</span>
+      </label>
+      <label class="check-row">
+        <input id="block-b" type="checkbox" checked />
+        <span>Block B (Корнери / Картони / NBA PR)</span>
+      </label>
     </div>
-    <div class="chk-row">
-      <input id="block-a" type="checkbox" checked>
-      <label for="block-a" style="margin:0; color:#c9d1d9;">Block A (Голове / 1H AH0 / Team Totals)</label>
-    </div>
-    <div class="chk-row">
-      <input id="block-b" type="checkbox" checked>
-      <label for="block-b" style="margin:0; color:#c9d1d9;">Block B (Корнери / Картони / NBA PR)</label>
-    </div>
-  </div>
 
-  <!-- 2. AI Агент, Спортно API и База данни -->
-  <div class="card">
-    <h2>🔑 AI Агент, Спортно API и База данни</h2>
-    <label for="gemini-key">Gemini API Key:</label>
-    <div class="row" style="align-items: stretch;">
-      <div class="col" style="flex: 2; margin-bottom: 0;">
-        <input id="gemini-key" type="password" placeholder="Поставете AIzaSy... ключ тук" style="margin-bottom: 0;">
+    <div class="card">
+      <h2>🔑 AI Агент, Спортно API и База данни</h2>
+      <label for="gemini-key">Gemini API Key:</label>
+      <div class="inline-key">
+        <input id="gemini-key" type="password" placeholder="AIza..." />
+        <button id="save-settings-btn" type="button" class="btn btn-green">💾 Запази</button>
       </div>
-      <div style="display:flex; align-items:stretch;">
-        <button id="save-settings-btn" class="btn btn-green" style="margin-bottom:0; white-space:nowrap;">💾 Запази</button>
+
+      <div class="grid-2" style="margin-top: 10px;">
+        <div>
+          <label for="gemini-model">Gemini модел:</label>
+          <select id="gemini-model">
+            <option value="gemini-3.8-flash" selected>gemini-3.8-flash</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          </select>
+        </div>
+        <div>
+          <label for="search-grounding">Search Grounding:</label>
+          <select id="search-grounding">
+            <option value="enabled" selected>Включено</option>
+            <option value="disabled">Изключено</option>
+          </select>
+        </div>
       </div>
-    </div>
 
-    <div class="row" style="margin-top: 8px;">
-      <div class="col">
-        <label for="gemini-model">Gemini модел:</label>
-        <select id="gemini-model">
-          <option value="gemini-3.8-flash" selected>gemini-3.8-flash</option>
-          <option value="gemini-3.8-pro">gemini-3.8-pro</option>
-          <option value="gemini-2.5-flash">gemini-2.5-flash (legacy)</option>
-        </select>
+      <div class="drawer-links">
+        <button type="button" class="link-btn" data-drawer="supabase-drawer">🗄️ Supabase База данни</button>
+        <button type="button" class="link-btn" data-drawer="sports-drawer">🌐 Външно спортно API</button>
+        <button type="button" class="link-btn" data-drawer="proxy-drawer">⚙️ Proxy URL</button>
       </div>
-      <div class="col">
-        <label for="search-grounding">Search Grounding:</label>
-        <select id="search-grounding">
-          <option value="enabled" selected>Включено (google_search)</option>
-          <option value="disabled">Изключено</option>
-        </select>
+
+      <div id="supabase-drawer" class="drawer">
+        <label for="supabase-url">Supabase Project URL:</label>
+        <input id="supabase-url" type="text" placeholder="https://xxxx.supabase.co" />
+        <label for="supabase-key" style="margin-top:8px;">Supabase Anon Key:</label>
+        <input id="supabase-key" type="password" placeholder="eyJ..." />
+        <label for="supabase-table" style="margin-top:8px;">Таблица:</label>
+        <input id="supabase-table" type="text" value="sniper_audits" />
+        <button id="test-supabase-btn" type="button" class="btn btn-dark" style="margin-top:10px;">Тест на Supabase</button>
+        <div id="supabase-status" class="muted" style="margin-top:6px;"></div>
       </div>
-    </div>
 
-    <div class="link-row">
-      <button type="button" class="link-btn" data-drawer="drawer-supabase">🗄️ Supabase База данни</button>
-      <button type="button" class="link-btn" data-drawer="drawer-sports">🌐 Външно спортно API</button>
-      <button type="button" class="link-btn" data-drawer="drawer-proxy">⚙️ Proxy URL</button>
-    </div>
-
-    <div id="drawer-supabase" class="drawer">
-      <label for="supabase-url">Supabase Project URL:</label>
-      <input id="supabase-url" type="text" placeholder="https://xxxx.supabase.co">
-      <label for="supabase-key">Supabase Anon Key:</label>
-      <input id="supabase-key" type="password" placeholder="eyJhbGciOi...">
-      <label for="supabase-table">Таблица за записи:</label>
-      <input id="supabase-table" type="text" value="sniper_audits">
-      <button id="test-supabase-btn" type="button" class="btn btn-blue">Тествай връзка със Supabase</button>
-      <div id="supabase-status" class="muted">Не е тествано.</div>
-    </div>
-
-    <div id="drawer-sports" class="drawer">
-      <label for="sports-api-url">Sports API Endpoint URL:</label>
-      <input id="sports-api-url" type="text" placeholder="https://v3.football.api-sports.io/fixtures?date=...">
-      <label for="sports-api-key">Sports API Key:</label>
-      <input id="sports-api-key" type="password" placeholder="Въведете ключ за спортно API">
-      <button id="test-sports-btn" type="button" class="btn btn-blue">Тествай спортно API</button>
-      <div id="sports-status" class="muted">Не е конфигурирано.</div>
-    </div>
-
-    <div id="drawer-proxy" class="drawer">
-      <label for="proxy-url">Proxy URL (по избор, ако се ползва посредник):</label>
-      <input id="proxy-url" type="text" placeholder="Оставете празно за директен достъп до Gemini">
-      <div class="muted">Ако е попълнен Proxy URL, заявките към Gemini ще минават през него.</div>
-    </div>
-
-    <div id="settings-feedback" class="muted" style="margin-top: 4px;">Настройките се пазят локално на устройството.</div>
-  </div>
-
-  <!-- 3. Phase 1: Търсене на кандидати -->
-  <div class="card">
-    <h2>🎯 Phase 1: Търсене на кандидати</h2>
-    <div class="row">
-      <div class="col">
-        <label for="min-odds">Мин. коеф.:</label>
-        <input id="min-odds" type="text" inputmode="decimal" value="1,55">
+      <div id="sports-drawer" class="drawer">
+        <label for="sports-api-url">Sports API Endpoint URL:</label>
+        <input id="sports-api-url" type="text" placeholder="https://v3.football.api-sports.io/fixtures?live=all" />
+        <label for="sports-api-key" style="margin-top:8px;">Sports API Key:</label>
+        <input id="sports-api-key" type="password" placeholder="API ключ" />
+        <button id="test-sports-btn" type="button" class="btn btn-dark" style="margin-top:10px;">Тест на Спортно API</button>
+        <div id="sports-status" class="muted" style="margin-top:6px;"></div>
       </div>
-      <div class="col">
-        <label for="max-odds">Макс. коеф.:</label>
-        <input id="max-odds" type="text" inputmode="decimal" value="2,40">
+
+      <div id="proxy-drawer" class="drawer">
+        <label for="proxy-url">Proxy URL (по избор, ако се ползва посредник):</label>
+        <input id="proxy-url" type="text" placeholder="Оставете празно за директен достъп до Gemini" />
+        <div class="muted" style="margin-top:6px;">Ако е попълнен Proxy URL, заявките към Gemini ще минават през него.</div>
       </div>
+
+      <div id="settings-feedback" class="muted" style="margin-top: 8px;">Настройките се пазят локално на устройството.</div>
     </div>
 
-    <label for="extra-filter">Допълнителен филтър:</label>
-    <input id="extra-filter" type="text" placeholder="напр. топ лиги днес">
-
-    <div class="row">
-      <div class="col">
-        <button id="phase1-all-btn" type="button" class="btn btn-blue">🚀 Phase 1 (All)</button>
+    <div class="card">
+      <h2>🎯 Phase 1: Търсене на кандидати</h2>
+      <div class="grid-2">
+        <div>
+          <label for="min-odds">Мин. коеф.:</label>
+          <input id="min-odds" type="text" value="1,55" />
+        </div>
+        <div>
+          <label for="max-odds">Макс. коеф.:</label>
+          <input id="max-odds" type="text" value="2,40" />
+        </div>
       </div>
-      <div class="col">
-        <button id="phase1-a-btn" type="button" class="btn">Block A</button>
-      </div>
-    </div>
-    <button id="phase1-b-btn" type="button" class="btn">Block B</button>
 
-    <div id="phase1-status"></div>
-    <div id="candidates-list"></div>
-  </div>
+      <label for="extra-filter" style="margin-top:10px;">Допълнителен филтър:</label>
+      <input id="extra-filter" type="text" placeholder="напр. топ лиги днес" />
 
-  <!-- 4. Phase 2: Sniper Deep Audit -->
-  <div class="card">
-    <h2>🔬 Phase 2: Sniper Deep Audit</h2>
-    <label for="audit-target">Избран мач и пазар за одит (напр. Arsenal - Chelsea | Over 2.5):</label>
-    <textarea id="audit-target" rows="2" placeholder="Натиснете '🔍 Одит' от Phase 1 или напишете отборите тук..."></textarea>
+      <div class="grid-2" style="margin-top:12px;">
+        <button id="phase1-all-btn" type="button" class="btn btn-primary">🚀 Phase 1 (All)</button>
+        <button id="phase1-a-btn" type="button" class="btn btn-dark">Block A</button>
+      </div>
+      <button id="phase1-b-btn" type="button" class="btn btn-dark" style="margin-top:8px;">Block B</button>
 
-    <div class="row">
-      <div class="col">
-        <label for="audit-odds">Коефициент за одит:</label>
-        <input id="audit-odds" type="text" inputmode="decimal" value="1,85">
-      </div>
-      <div class="col">
-        <label for="audit-edge">Очакван Edge (%):</label>
-        <input id="audit-edge" type="text" inputmode="decimal" value="6,5">
-      </div>
+      <div id="phase1-status" style="display:none;"></div>
+      <div id="candidates-list"></div>
     </div>
 
-    <button id="phase2-run-btn" type="button" class="btn btn-purple">⚡ Изпълни Sniper Deep Audit (4 слоя)</button>
-    <div id="phase2-status"></div>
+    <div class="card">
+      <h2>🛡️ Phase 2: Sniper Deep Audit</h2>
+      <label for="audit-target">Избран мач и пазар за одит (напр. Arsenal - Chelsea | Over 2.5):</label>
+      <textarea id="audit-target" placeholder="Натиснете '🔍 Одит' от Phase 1 или напишете отборите тук..."></textarea>
 
-    <div class="stat-bar">
-      <div class="stat-box"><span>Препоръка</span><strong id="calc-verdict">—</strong></div>
-      <div class="stat-box"><span>Units</span><strong id="calc-units">0.00 u</strong></div>
-      <div class="stat-box"><span>Залог (EUR)</span><strong id="calc-stake">0.00 €</strong></div>
-      <div class="stat-box"><span>Потенц. печалба</span><strong id="calc-profit">0.00 €</strong></div>
+      <div class="grid-2" style="margin-top:10px;">
+        <div>
+          <label for="audit-odds">Коефициент за одит:</label>
+          <input id="audit-odds" type="text" value="1,85" />
+        </div>
+        <div>
+          <label for="audit-edge">Очакван Edge (%):</label>
+          <input id="audit-edge" type="text" value="6,5" />
+        </div>
+      </div>
+
+      <button id="phase2-run-btn" type="button" class="btn btn-purple" style="margin-top:12px;">⚡ Изпълни Sniper Deep Audit (4 слоя)</button>
+      <div id="phase2-status" style="display:none;"></div>
+
+      <div class="summary-strip">
+        <div>
+          <div class="summary-label">Препоръка</div>
+          <div id="calc-verdict" class="summary-val">—</div>
+        </div>
+        <div>
+          <div class="summary-label">Units</div>
+          <div id="calc-units" class="summary-val">0.00 u</div>
+        </div>
+        <div>
+          <div class="summary-label">Залог (EUR)</div>
+          <div id="calc-stake" class="summary-val">0.00 €</div>
+        </div>
+        <div>
+          <div class="summary-label">Потенц. печалба</div>
+          <div id="calc-profit" class="summary-val">0.00 €</div>
+        </div>
+      </div>
+
+      <div class="layers-grid">
+        <div class="layer-box">
+          <div class="layer-title">Слой 1 — Модел и контекст</div>
+          <div id="layer-1" class="muted">Изчаква одит</div>
+        </div>
+        <div class="layer-box">
+          <div class="layer-title">Слой 2 — Пазарна стойност (EV)</div>
+          <div id="layer-2" class="muted">—</div>
+        </div>
+        <div class="layer-box">
+          <div class="layer-title">Слой 3 — Риск и волатилност</div>
+          <div id="layer-3" class="muted">—</div>
+        </div>
+        <div class="layer-box">
+          <div class="layer-title">Слой 4 — Лимит и Kelly/Unit</div>
+          <div id="layer-4" class="muted">—</div>
+        </div>
+      </div>
+
+      <div id="audit-report" style="display:none;"></div>
     </div>
 
-    <div class="layer-grid">
-      <div class="layer-box"><small>Слой 1 — Модел и контекст</small><strong id="layer-1">Изчаква одит</strong></div>
-      <div class="layer-box"><small>Слой 2 — Пазарна стойност (EV)</small><strong id="layer-2">—</strong></div>
-      <div class="layer-box"><small>Слой 3 — Риск и волатилност</small><strong id="layer-3">—</strong></div>
-      <div class="layer-box"><small>Слой 4 — Лимит и Kelly/Unit</small><strong id="layer-4">—</strong></div>
+    <div class="card">
+      <div class="header-row">
+        <h2 style="margin:0;">📒 Дневник на одитите</h2>
+        <button id="clear-logs-btn" type="button" class="btn btn-danger">Изчисти</button>
+      </div>
+      <div id="logs-container" class="muted">Няма записани одити.</div>
     </div>
-
-    <div id="audit-report" class="status-info status-box" style="display:none;"></div>
-  </div>
-
-  <!-- 5. Дневник / История -->
-  <div class="card">
-    <h2>
-      <span>📒 Дневник на одитите</span>
-      <button id="clear-logs-btn" type="button" class="btn btn-red btn-sm">Изчисти</button>
-    </h2>
-    <div id="logs-container" class="muted">Няма записани одити.</div>
   </div>
 <script>
 (function () {
@@ -366,14 +626,23 @@
     return { url: `${base}${sep}key=${encodeURIComponent(apiKey)}`, model: cleanModel };
   }
 
-  async function callGemini(promptText, useSearch) {
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callGemini(promptText, useSearch, onProgress) {
     saveConfig(true);
     const cfg = collectConfig();
     if (!cfg.geminiKey) {
       throw new Error("Липсва Gemini API Key. Постави ключа и натисни 'Запази'.");
     }
 
-    const { url, model } = buildGeminiEndpoint(cfg.geminiModel, cfg.geminiKey, cfg.proxyUrl);
     const body = {
       contents: [{ role: "user", parts: [{ text: promptText }] }]
     };
@@ -382,24 +651,75 @@
       body.tools = [{ google_search: {} }];
     }
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
+    const primaryModel = cfg.geminiModel || "gemini-3.8-flash";
+    const attempts = primaryModel === "gemini-3.8-flash"
+      ? [
+          { model: "gemini-3.8-flash", delayMs: 2500 },
+          { model: "gemini-3.8-flash", delayMs: 4500 },
+          { model: "gemini-2.5-flash", delayMs: 0 }
+        ]
+      : [{ model: primaryModel, delayMs: 0 }];
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const apiMsg = data?.error?.message || `HTTP ${res.status}`;
-      throw new Error(`${apiMsg} (модел: ${model})`);
+    let lastError = "Неизвестна грешка";
+
+    for (let i = 0; i < attempts.length; i++) {
+      const current = attempts[i];
+      const { url, model } = buildGeminiEndpoint(current.model, cfg.geminiKey, cfg.proxyUrl);
+
+      if (onProgress) {
+        onProgress(
+          i === 0
+            ? `Изпращане към ${model}...`
+            : `Сървърът е натоварен — опит ${i + 1}/${attempts.length} (${model})...`
+        );
+      }
+
+      try {
+        const res = await fetchWithTimeout(
+          url,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          },
+          25000
+        );
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const text = parts.map(p => p.text || "").join("\n").trim();
+          if (!text) throw new Error("Моделът върна празен отговор.");
+          return { text, model };
+        }
+
+        const apiMsg = data?.error?.message || `HTTP ${res.status}`;
+        lastError = `${apiMsg} (модел: ${model})`;
+
+        const isRetryable =
+          res.status === 503 ||
+          res.status === 429 ||
+          /high demand|overloaded|try again|unavailable/i.test(apiMsg);
+
+        if (isRetryable && i < attempts.length - 1) {
+          await new Promise(r => setTimeout(r, current.delayMs));
+          continue;
+        }
+        break;
+      } catch (err) {
+        const isTimeout = err && err.name === "AbortError";
+        lastError = isTimeout
+          ? `Времето за изчакване (25 сек.) изтече за ${model}`
+          : `${err.message || "Мрежова грешка"} (модел: ${model})`;
+
+        if (i < attempts.length - 1) {
+          await new Promise(r => setTimeout(r, current.delayMs));
+          continue;
+        }
+      }
     }
 
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const text = parts.map(p => p.text || "").join("\n").trim();
-    if (!text) {
-      throw new Error("Моделът върна празен отговор.");
-    }
-    return { text, model };
+    throw new Error(lastError);
   }
 
   function extractJsonBlock(rawText) {
@@ -497,7 +817,9 @@
     els.candidatesList.innerHTML = "";
 
     try {
-      const { text, model } = await callGemini(prompt, true);
+      const { text, model } = await callGemini(prompt, true, msg => {
+        setStatus(els.phase1Status, "info", `${msg} (${mode})`);
+      });
       const parsed = extractJsonBlock(text);
       if (parsed && Array.isArray(parsed.candidates)) {
         setStatus(els.phase1Status, "ok", `Готово с ${model} — намерени ${parsed.candidates.length} кандидата.`);
@@ -566,7 +888,9 @@
     setStatus(els.phase2Status, "info", `Изпълнява се Deep Audit с ${cfg.geminiModel}...`);
 
     try {
-      const { text, model } = await callGemini(prompt, true);
+      const { text, model } = await callGemini(prompt, true, msg => {
+        setStatus(els.phase2Status, "info", `Deep Audit: ${msg}`);
+      });
       const calc = computeFourLayers(odds, edge, unit);
 
       els.calcVerdict.textContent = calc.verdict;
@@ -583,7 +907,7 @@
       els.auditReport.className = "status-box status-ok";
       els.auditReport.textContent = `[${model}] ${text}`;
 
-      setStatus(els.phase2Status, "ok", "Deep Audit приключи успешно.");
+      setStatus(els.phase2Status, "ok", `Deep Audit приключи успешно (${model}).`);
       const entry = {
         time: new Date().toLocaleString("bg-BG"),
         target,
