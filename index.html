@@ -341,7 +341,6 @@
           <label for="gemini-model">Gemini модел:</label>
           <select id="gemini-model">
             <option value="gemini-3.8-flash" selected>gemini-3.8-flash</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
           </select>
         </div>
         <div>
@@ -430,7 +429,10 @@
         </div>
       </div>
 
-      <button id="phase2-run-btn" type="button" class="btn btn-purple" style="margin-top:12px;">⚡ Изпълни Sniper Deep Audit (4 слоя)</button>
+      <div class="grid-2" style="margin-top:12px;">
+        <button id="phase2-run-btn" type="button" class="btn btn-purple">⚡ Deep Audit (AI)</button>
+        <button id="phase2-local-btn" type="button" class="btn btn-dark">🧮 Локален одит (без AI)</button>
+      </div>
       <div id="phase2-status" style="display:none;"></div>
 
       <div class="summary-strip">
@@ -519,6 +521,7 @@
     auditOdds: document.getElementById("audit-odds"),
     auditEdge: document.getElementById("audit-edge"),
     phase2RunBtn: document.getElementById("phase2-run-btn"),
+    phase2LocalBtn: document.getElementById("phase2-local-btn"),
     phase2Status: document.getElementById("phase2-status"),
     calcVerdict: document.getElementById("calc-verdict"),
     calcUnits: document.getElementById("calc-units"),
@@ -553,7 +556,7 @@
       blockA: !!els.blockA.checked,
       blockB: !!els.blockB.checked,
       geminiKey: els.geminiKey.value.trim(),
-      geminiModel: els.geminiModel.value || "gemini-3.8-flash",
+      geminiModel: "gemini-3.8-flash",
       searchGrounding: els.searchGrounding.value || "enabled",
       supabaseUrl: els.supabaseUrl.value.trim(),
       supabaseKey: els.supabaseKey.value.trim(),
@@ -589,12 +592,7 @@
       if (typeof cfg.blockA === "boolean") els.blockA.checked = cfg.blockA;
       if (typeof cfg.blockB === "boolean") els.blockB.checked = cfg.blockB;
       if (cfg.geminiKey) els.geminiKey.value = cfg.geminiKey;
-      if (cfg.geminiModel) {
-        const exists = Array.from(els.geminiModel.options).some(o => o.value === cfg.geminiModel);
-        els.geminiModel.value = exists ? cfg.geminiModel : "gemini-3.8-flash";
-      } else {
-        els.geminiModel.value = "gemini-3.8-flash";
-      }
+      els.geminiModel.value = "gemini-3.8-flash";
       if (cfg.searchGrounding) els.searchGrounding.value = cfg.searchGrounding;
       if (cfg.supabaseUrl) els.supabaseUrl.value = cfg.supabaseUrl;
       if (cfg.supabaseKey) els.supabaseKey.value = cfg.supabaseKey;
@@ -618,7 +616,7 @@
   }
 
   function buildGeminiEndpoint(model, apiKey, proxyUrl) {
-    const cleanModel = (model || "gemini-3.8-flash").replace(/^models\//, "");
+    const cleanModel = "gemini-3.8-flash";
     const base = proxyUrl
       ? proxyUrl.replace(/\/+$/, "")
       : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
@@ -651,14 +649,12 @@
       body.tools = [{ google_search: {} }];
     }
 
-    const primaryModel = cfg.geminiModel || "gemini-3.8-flash";
-    const attempts = primaryModel === "gemini-3.8-flash"
-      ? [
-          { model: "gemini-3.8-flash", delayMs: 2500 },
-          { model: "gemini-3.8-flash", delayMs: 4500 },
-          { model: "gemini-2.5-flash", delayMs: 0 }
-        ]
-      : [{ model: primaryModel, delayMs: 0 }];
+    const modelName = "gemini-3.8-flash";
+    const attempts = [
+      { model: modelName, delayMs: 2500 },
+      { model: modelName, delayMs: 4500 },
+      { model: modelName, delayMs: 0 }
+    ];
 
     let lastError = "Неизвестна грешка";
 
@@ -866,6 +862,40 @@
     };
   }
 
+  function applyAuditResult(target, odds, edge, unit, modelLabel, reportText) {
+    const calc = computeFourLayers(odds, edge, unit);
+
+    els.calcVerdict.textContent = calc.verdict;
+    els.calcUnits.textContent = `${calc.units.toFixed(2)} u`;
+    els.calcStake.textContent = `${calc.stake.toFixed(2)} €`;
+    els.calcProfit.textContent = `${calc.profit.toFixed(2)} €`;
+
+    els.layer1.textContent = calc.l1;
+    els.layer2.textContent = calc.l2;
+    els.layer3.textContent = calc.l3;
+    els.layer4.textContent = calc.l4;
+
+    els.auditReport.style.display = "block";
+    els.auditReport.className = "status-box status-ok";
+    els.auditReport.textContent = `[${modelLabel}] ${reportText}`;
+
+    return calc;
+  }
+
+  async function finalizeAuditLog(target, modelLabel, odds, calc) {
+    const entry = {
+      time: new Date().toLocaleString("bg-BG"),
+      target,
+      model: modelLabel,
+      odds: odds.toFixed(2),
+      units: calc.units.toFixed(2),
+      stake: calc.stake.toFixed(2),
+      verdict: calc.verdict
+    };
+    addLog(entry);
+    await pushToSupabaseIfConfigured(entry);
+  }
+
   async function runPhase2Audit() {
     const target = els.auditTarget.value.trim();
     if (!target) {
@@ -885,45 +915,40 @@
     ].join("\n");
 
     els.phase2RunBtn.disabled = true;
+    els.phase2LocalBtn.disabled = true;
     setStatus(els.phase2Status, "info", `Изпълнява се Deep Audit с ${cfg.geminiModel}...`);
 
     try {
       const { text, model } = await callGemini(prompt, true, msg => {
         setStatus(els.phase2Status, "info", `Deep Audit: ${msg}`);
       });
-      const calc = computeFourLayers(odds, edge, unit);
-
-      els.calcVerdict.textContent = calc.verdict;
-      els.calcUnits.textContent = `${calc.units.toFixed(2)} u`;
-      els.calcStake.textContent = `${calc.stake.toFixed(2)} €`;
-      els.calcProfit.textContent = `${calc.profit.toFixed(2)} €`;
-
-      els.layer1.textContent = calc.l1;
-      els.layer2.textContent = calc.l2;
-      els.layer3.textContent = calc.l3;
-      els.layer4.textContent = calc.l4;
-
-      els.auditReport.style.display = "block";
-      els.auditReport.className = "status-box status-ok";
-      els.auditReport.textContent = `[${model}] ${text}`;
-
+      const calc = applyAuditResult(target, odds, edge, unit, model, text);
       setStatus(els.phase2Status, "ok", `Deep Audit приключи успешно (${model}).`);
-      const entry = {
-        time: new Date().toLocaleString("bg-BG"),
-        target,
-        model,
-        odds: odds.toFixed(2),
-        units: calc.units.toFixed(2),
-        stake: calc.stake.toFixed(2),
-        verdict: calc.verdict
-      };
-      addLog(entry);
-      await pushToSupabaseIfConfigured(entry);
+      await finalizeAuditLog(target, model, odds, calc);
     } catch (err) {
       setStatus(els.phase2Status, "err", `Грешка при одит: ${err.message}`);
     } finally {
       els.phase2RunBtn.disabled = false;
+      els.phase2LocalBtn.disabled = false;
     }
+  }
+
+  async function runLocalAudit() {
+    const target = els.auditTarget.value.trim();
+    if (!target) {
+      setStatus(els.phase2Status, "err", "Въведи мач и пазар за локален одит в Phase 2.");
+      return;
+    }
+
+    saveConfig(true);
+    const { unit } = updateUnitDisplay();
+    const odds = parseNum(els.auditOdds.value, 1.85);
+    const edge = parseNum(els.auditEdge.value, 6.5);
+    const localSummary = `Локален 4-слоен разчет за "${target}" при коеф. ${odds.toFixed(2)} и Edge ${edge.toFixed(1)}% (без външен AI повик).`;
+
+    const calc = applyAuditResult(target, odds, edge, unit, "LOCAL-CALC", localSummary);
+    setStatus(els.phase2Status, "ok", "Локалният 4-слоен одит е изчислен и записан в дневника.");
+    await finalizeAuditLog(target, "LOCAL-CALC", odds, calc);
   }
 
   function addLog(entry) {
@@ -1047,6 +1072,7 @@
   els.phase1ABtn.addEventListener("click", () => runPhase1("A"));
   els.phase1BBtn.addEventListener("click", () => runPhase1("B"));
   els.phase2RunBtn.addEventListener("click", runPhase2Audit);
+  els.phase2LocalBtn.addEventListener("click", runLocalAudit);
   els.clearLogsBtn.addEventListener("click", () => {
     localStorage.removeItem(LOGS_KEY);
     renderLogs();
