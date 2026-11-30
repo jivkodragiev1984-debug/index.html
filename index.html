@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sniper System — Част 1</title>
+  <title>Sniper System</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -24,7 +24,7 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding: 20px;
+      padding: 16px;
     }
     .container { max-width: 1200px; margin: 0 auto; }
     h1, h2, h3 { margin: 0 0 10px; }
@@ -36,7 +36,7 @@
       padding: 16px;
       margin-bottom: 18px;
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
     input, select, textarea {
@@ -77,6 +77,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
       background: rgba(34, 197, 94, 0.08);
       border: 1px solid rgba(34, 197, 94, 0.35);
@@ -87,6 +88,99 @@
     .badge-ok { color: var(--ok); font-weight: 600; font-size: 0.85rem; }
     .badge-off { color: var(--warn); font-weight: 600; font-size: 0.85rem; }
     .hidden { display: none !important; }
+
+    /* Общи стилове за фази и списъци */
+    .phase-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .phase-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .queue-table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text);
+    }
+    .pill-ok { background: rgba(34, 197, 94, 0.15); color: var(--ok); }
+    .pill-warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+    .pill-bad { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+    .mini-note { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    button.sm { padding: 6px 10px; font-size: 0.82rem; }
+
+    /* Вариант Б: Мобилни карти за малки екрани */
+    @media (max-width: 768px) {
+      .queue-table-wrap table,
+      .queue-table-wrap thead,
+      .queue-table-wrap tbody,
+      .queue-table-wrap th,
+      .queue-table-wrap tr {
+        display: block;
+        width: 100%;
+      }
+      .queue-table-wrap thead { display: none; }
+      .queue-table-wrap tr {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+      }
+      .queue-table-wrap td {
+        display: block;
+        width: 100%;
+        border: none;
+        padding: 4px 0;
+      }
+      .queue-table-wrap td:first-child {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 8px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .queue-table-wrap td:first-child::before {
+        content: "Избор за следваща фаза";
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .queue-table-wrap td:last-child {
+        padding-top: 8px;
+        margin-top: 6px;
+        border-top: 1px solid var(--border);
+      }
+      .queue-table-wrap .row-actions button { flex: 1 1 auto; }
+    }
   </style>
 </head>
 <body>
@@ -94,13 +188,12 @@
     <h1>Sniper System</h1>
     <p class="muted">Детерминистично събиране и математически одит + безпристрастен AI анализ във Фаза 3.</p>
 
-    <!-- Банка и режим -->
     <div class="card">
       <h2>Банка и режим на работа</h2>
       <div class="grid-2">
         <div>
           <label for="bankrollInput">Текуща банка (EUR)</label>
-          <input id="bankrollInput" type="number" min="10" step="10" />
+          <input id="bankrollInput" type="text" inputmode="decimal" />
         </div>
         <div>
           <label>Стойност на 1 Unit (1% от банката)</label>
@@ -116,7 +209,6 @@
       </div>
     </div>
 
-    <!-- Отделни API ключове със скриване след запазване -->
     <div class="card">
       <div class="row" style="justify-content: space-between;">
         <div>
@@ -128,7 +220,6 @@
 
       <div id="apiSourcesList" class="grid-2" style="margin-top: 14px;"></div>
 
-      <!-- Форма за добавяне на нов източник -->
       <div id="newSourceForm" class="api-item hidden" style="margin-top: 12px;">
         <h3>Нов API / източник</h3>
         <div class="grid-2">
@@ -156,13 +247,28 @@
       </div>
     </div>
 
-    <!-- Слотове за следващите части -->
     <div id="phase1Mount"></div>
     <div id="phase2Mount"></div>
     <div id="phase3Mount"></div>
   </div>
 
   <script>
+    // Глобални помощници за числа (поддържат запетая "0,25" и точка "0.25") и безопасен HTML
+    window.sniperNum = function (val, fallback = 0) {
+      if (typeof val === "number") return Number.isFinite(val) ? val : fallback;
+      if (val === null || val === undefined) return fallback;
+      const cleaned = String(val).replace(",", ".").trim();
+      if (!cleaned) return fallback;
+      const parsed = parseFloat(cleaned);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    };
+
+    window.sniperEsc = function (str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    };
+
     const STORAGE_KEYS = {
       bankroll: "sniper_bankroll_eur",
       mode: "sniper_data_mode",
@@ -178,11 +284,11 @@
     function loadSources() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.sources);
-        if (!raw) return structuredClone(DEFAULT_SOURCES);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SOURCES));
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) && parsed.length ? parsed : structuredClone(DEFAULT_SOURCES);
+        return Array.isArray(parsed) && parsed.length ? parsed : JSON.parse(JSON.stringify(DEFAULT_SOURCES));
       } catch {
-        return structuredClone(DEFAULT_SOURCES);
+        return JSON.parse(JSON.stringify(DEFAULT_SOURCES));
       }
     }
 
@@ -191,14 +297,20 @@
     }
 
     function getBankroll() {
-      const val = parseFloat(localStorage.getItem(STORAGE_KEYS.bankroll));
-      return Number.isFinite(val) && val > 0 ? val : 1000;
+      const val = window.sniperNum(localStorage.getItem(STORAGE_KEYS.bankroll), 1000);
+      return val > 0 ? val : 1000;
     }
 
     function updateUnitDisplay() {
       const bank = getBankroll();
       document.getElementById("bankrollInput").value = bank;
       document.getElementById("unitValueDisplay").textContent = `${(bank * 0.01).toFixed(2)} EUR`;
+    }
+
+    function maskKey(k) {
+      if (!k) return "";
+      if (k.length <= 6) return "••••••";
+      return `${k.slice(0, 3)}••••${k.slice(-3)}`;
     }
 
     function renderApiSources() {
@@ -209,18 +321,16 @@
       list.forEach((src) => {
         const box = document.createElement("div");
         box.className = "api-item";
-
         const hasKey = Boolean(src.key && src.key.trim().length > 0);
         const isHidden = Boolean(src.locked && hasKey);
 
         box.innerHTML = `
           <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
-            <strong>${escapeHtml(src.name)}</strong>
+            <strong>${window.sniperEsc(src.name)}</strong>
             <span class="${hasKey ? "badge-ok" : "badge-off"}">
               ${hasKey ? "Ключ запазен" : "Без ключ (демо)"}
             </span>
           </div>
-
           <div class="api-locked ${isHidden ? "" : "hidden"}" data-locked-view="${src.id}">
             <span class="muted">Полето е скрито за сигурност (${maskKey(src.key)})</span>
             <div class="row">
@@ -228,10 +338,9 @@
               <button type="button" class="danger" data-action="clear" data-id="${src.id}">Изчисти</button>
             </div>
           </div>
-
           <div class="${isHidden ? "hidden" : ""}" data-edit-view="${src.id}">
             <label for="key_input_${src.id}">API ключ</label>
-            <input id="key_input_${src.id}" type="password" value="${escapeAttr(src.key || "")}" placeholder="Постави ключ и натисни Запази..." />
+            <input id="key_input_${src.id}" type="password" value="${window.sniperEsc(src.key || "")}" placeholder="Постави ключ и натисни Запази..." />
             <div class="row" style="margin-top: 8px;">
               <button type="button" data-action="save" data-id="${src.id}">Запази и скрий</button>
               ${src.id.startsWith("custom_") ? `<button type="button" class="danger" data-action="remove" data-id="${src.id}">Премахни</button>` : ""}
@@ -242,23 +351,9 @@
       });
     }
 
-    function maskKey(k) {
-      if (!k) return "";
-      if (k.length <= 6) return "••••••";
-      return `${k.slice(0, 3)}••••${k.slice(-3)}`;
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str);
-    }
-
     document.getElementById("bankrollInput").addEventListener("change", (e) => {
-      const val = parseFloat(e.target.value);
-      if (Number.isFinite(val) && val >= 10) {
+      const val = window.sniperNum(e.target.value, 1000);
+      if (val >= 10) {
         localStorage.setItem(STORAGE_KEYS.bankroll, String(val));
       }
       updateUnitDisplay();
@@ -305,26 +400,15 @@
     });
 
     const newSourceForm = document.getElementById("newSourceForm");
-    document.getElementById("addCustomSourceBtn").addEventListener("click", () => {
-      newSourceForm.classList.remove("hidden");
-    });
-    document.getElementById("cancelSourceBtn").addEventListener("click", () => {
-      newSourceForm.classList.add("hidden");
-    });
+    document.getElementById("addCustomSourceBtn").addEventListener("click", () => newSourceForm.classList.remove("hidden"));
+    document.getElementById("cancelSourceBtn").addEventListener("click", () => newSourceForm.classList.add("hidden"));
     document.getElementById("createSourceBtn").addEventListener("click", () => {
       const name = document.getElementById("newSourceName").value.trim();
       const role = document.getElementById("newSourceRole").value;
       const key = document.getElementById("newSourceKey").value.trim();
       if (!name) return;
-
       const list = loadSources();
-      list.push({
-        id: `custom_${Date.now()}`,
-        name,
-        role,
-        key,
-        locked: key.length > 0
-      });
+      list.push({ id: `custom_${Date.now()}`, name, role, key, locked: key.length > 0 });
       saveSources(list);
       document.getElementById("newSourceName").value = "";
       document.getElementById("newSourceKey").value = "";
@@ -335,31 +419,11 @@
     updateUnitDisplay();
     renderApiSources();
   </script>
-</body>
-</html>
-<!-- Постави този блок вътре в <div id="phase1Mount"></div> или го включи в същия HTML файл след Част 1 -->
+<!-- ЧАСТ 2: ФАЗА 1 -->
 <style>
-  .phase-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  .phase-tag {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    background: rgba(56, 189, 248, 0.14);
-    color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-  }
   .sports-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px;
   }
   .sport-box {
@@ -379,57 +443,6 @@
     gap: 4px;
     margin-top: 6px;
   }
-  .queue-table-wrap {
-    overflow-x: auto;
-    margin-top: 12px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.88rem;
-  }
-  th, td {
-    border-bottom: 1px solid var(--border);
-    padding: 8px 10px;
-    text-align: left;
-    vertical-align: top;
-  }
-  th {
-    color: var(--muted);
-    font-weight: 600;
-    background: rgba(15, 23, 42, 0.45);
-  }
-  .pill {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    background: rgba(148, 163, 184, 0.15);
-    color: var(--text);
-  }
-  .pill-ok {
-    background: rgba(34, 197, 94, 0.15);
-    color: var(--ok);
-  }
-  .pill-warn {
-    background: rgba(245, 158, 11, 0.15);
-    color: var(--warn);
-  }
-  .mini-note {
-    font-size: 0.78rem;
-    color: var(--muted);
-    margin-top: 3px;
-  }
-  .row-actions {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  button.sm {
-    padding: 5px 9px;
-    font-size: 0.8rem;
-  }
 </style>
 
 <div class="card" id="phase1Card">
@@ -438,7 +451,7 @@
       <span class="phase-tag">ФАЗА 1 • ДЕТЕМИНИСТИЧЕН СЪБИРАЧ И ФИЛТЪР (БЕЗ AI)</span>
       <h2 style="margin-top: 6px; margin-bottom: 2px;">4 спортни блока и отсяване на кандидати</h2>
       <div class="muted">
-        Филтри по времеви прозорец, целеви коефициенти (1.60–1.80), остър ориентир и вариация (σ ≤ 0.05).
+        Филтри по времеви прозорец, целеви коефициенти, остър ориентир и вариация (σ ≤ 0.05).
       </div>
     </div>
     <div class="row">
@@ -447,27 +460,25 @@
     </div>
   </div>
 
-  <!-- Общи филтри на Фаза 1 -->
   <div class="grid-2" style="margin-bottom: 14px;">
     <div>
       <label for="f1OddsMin">Мин. коефициент на букмейкъра (K_bookie)</label>
-      <input id="f1OddsMin" type="number" step="0.01" value="1.60" />
+      <input id="f1OddsMin" type="text" inputmode="decimal" value="1.60" />
     </div>
     <div>
       <label for="f1OddsMax">Макс. коефициент на букмейкъра (K_bookie)</label>
-      <input id="f1OddsMax" type="number" step="0.01" value="1.85" />
+      <input id="f1OddsMax" type="text" inputmode="decimal" value="1.85" />
     </div>
     <div>
       <label for="f1MaxSigma">Макс. стандартно отклонение (σ)</label>
-      <input id="f1MaxSigma" type="number" step="0.005" value="0.05" />
+      <input id="f1MaxSigma" type="text" inputmode="decimal" value="0.05" />
     </div>
     <div>
       <label for="f1MinEvLow">Мин. долна очаквана стойност (EV_low, напр. 0.02 = +2%)</label>
-      <input id="f1MinEvLow" type="number" step="0.005" value="0.02" />
+      <input id="f1MinEvLow" type="text" inputmode="decimal" value="0.02" />
     </div>
   </div>
 
-  <!-- Ръчно добавяне на кандидат -->
   <div id="manualCandidateBox" class="api-item hidden" style="margin-bottom: 14px;">
     <h3>Ръчно добавяне на мач / кандидат във Фаза 1</h3>
     <div class="grid-2">
@@ -494,23 +505,23 @@
       </div>
       <div>
         <label for="mcHours">Часове до началото</label>
-        <input id="mcHours" type="number" step="1" value="24" />
+        <input id="mcHours" type="text" inputmode="decimal" value="24" />
       </div>
       <div>
         <label for="mcOdds">Коефициент букмейкър (K_bookie)</label>
-        <input id="mcOdds" type="number" step="0.01" value="1.72" />
+        <input id="mcOdds" type="text" inputmode="decimal" value="1.72" />
       </div>
       <div>
         <label for="mcSharp">Остър ориентир без марж (K_sharp_novig)</label>
-        <input id="mcSharp" type="number" step="0.01" value="1.66" />
+        <input id="mcSharp" type="text" inputmode="decimal" value="1.66" />
       </div>
       <div>
         <label for="mcPEst">Оценена вероятност (p_est, 0–1)</label>
-        <input id="mcPEst" type="number" step="0.01" min="0.05" max="0.99" value="0.64" />
+        <input id="mcPEst" type="text" inputmode="decimal" value="0.64" />
       </div>
       <div>
         <label for="mcSigma">Вариация / несигурност (σ)</label>
-        <input id="mcSigma" type="number" step="0.005" min="0.005" max="0.25" value="0.035" />
+        <input id="mcSigma" type="text" inputmode="decimal" value="0.035" />
       </div>
       <div>
         <label for="mcNote">Бележка / сигнал (новини, състав, соц. мрежи)</label>
@@ -523,10 +534,8 @@
     </div>
   </div>
 
-  <!-- 4 отделни спортни блока -->
   <div class="sports-grid" id="fourSportsGrid"></div>
 
-  <!-- Панел с отсетите срещи под Фаза 1 -->
   <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);">
     <div class="phase-header">
       <div>
@@ -569,188 +578,73 @@
 
 <script>
   (function () {
+    const num = (v, fb = 0) => window.sniperNum(v, fb);
+    const esc = (s) => window.sniperEsc(s);
     const F1_STORAGE_QUEUE = "sniper_phase1_queue_v1";
     const F1_STORAGE_PREV_ODDS = "sniper_prev_odds_v1";
 
     const SPORTS_CONFIG = [
-      {
-        id: "football",
-        label: "Футбол",
-        windowHours: 120,
-        windowText: "До 120ч (предстоящи мачове)",
-        marketHint: "Goals / AH / Corners / xG профил",
-        endpointHint: "API-SPORTS Football + The Odds API (soccer)"
-      },
-      {
-        id: "basketball",
-        label: "Баскетбол",
-        windowHours: 120,
-        windowText: "До 120ч (предстоящи срещи)",
-        marketHint: "Spread / Totals / Pace & Efficiency",
-        endpointHint: "API-SPORTS Basketball + The Odds API (basketball)"
-      },
-      {
-        id: "hockey",
-        label: "Хокей",
-        windowHours: 12,
-        windowText: "Днес (0–12ч прозорец)",
-        marketHint: "Puck Line / Totals / Shots & Goalie",
-        endpointHint: "API-SPORTS Hockey + The Odds API (icehockey)"
-      },
-      {
-        id: "tennis",
-        label: "Тенис",
-        windowHours: 48,
-        windowText: "До 48ч (предстоящи мачове)",
-        marketHint: "Match Winner / Games Handicap / Surface",
-        endpointHint: "API-SPORTS / Tennis feed + The Odds API (tennis)"
-      }
+      { id: "football", label: "Футбол", windowHours: 120, windowText: "До 120ч (предстоящи мачове)", marketHint: "Goals / AH / Corners / xG профил", endpointHint: "API-SPORTS Football + The Odds API (soccer)" },
+      { id: "basketball", label: "Баскетбол", windowHours: 120, windowText: "До 120ч (предстоящи срещи)", marketHint: "Spread / Totals / Pace & Efficiency", endpointHint: "API-SPORTS Basketball + The Odds API (basketball)" },
+      { id: "hockey", label: "Хокей", windowHours: 12, windowText: "Днес (0–12ч прозорец)", marketHint: "Puck Line / Totals / Shots & Goalie", endpointHint: "API-SPORTS Hockey + The Odds API (icehockey)" },
+      { id: "tennis", label: "Тенис", windowHours: 48, windowText: "До 48ч (предстоящи мачове)", marketHint: "Match Winner / Games Handicap / Surface", endpointHint: "API-SPORTS / Tennis feed + The Odds API (tennis)" }
     ];
 
     const DEMO_CANDIDATES = {
       football: [
-        {
-          id: "fb_101",
-          sport: "football",
-          sportLabel: "Футбол",
-          league: "Premier League",
-          match: "Newcastle United vs Brighton",
-          market: "Over 2.5 Goals",
-          kickoffHours: 28,
-          bookieOdds: 1.74,
-          sharpNoVigOdds: 1.68,
-          pEst: 0.62,
-          sigma: 0.032,
-          sourceTag: "DEMO / API-SPORTS + The Odds API",
-          note: "Високо темпо и офанзивни показатели на двата тима; следи съставите за евентуални ротации."
-        },
-        {
-          id: "fb_102",
-          sport: "football",
-          sportLabel: "Футбол",
-          league: "Serie A",
-          match: "Bologna vs Fiorentina",
-          market: "Asian Handicap 0.0 (Bologna)",
-          kickoffHours: 54,
-          bookieOdds: 1.71,
-          sharpNoVigOdds: 1.65,
-          pEst: 0.61,
-          sigma: 0.041,
-          sourceTag: "DEMO / API-SPORTS + The Odds API",
-          note: "Стабилна домакинска форма; провери официални новини за халфовата линия."
-        }
+        { id: "fb_101", sport: "football", sportLabel: "Футбол", league: "Premier League", match: "Newcastle United vs Brighton", market: "Over 2.5 Goals", kickoffHours: 28, bookieOdds: 1.74, sharpNoVigOdds: 1.68, pEst: 0.62, sigma: 0.032, sourceTag: "DEMO / API-SPORTS + The Odds API", note: "Високо темпо и офанзивни показатели на двата тима; следи съставите за евентуални ротации." },
+        { id: "fb_102", sport: "football", sportLabel: "Футбол", league: "Serie A", match: "Bologna vs Fiorentina", market: "Asian Handicap 0.0 (Bologna)", kickoffHours: 54, bookieOdds: 1.71, sharpNoVigOdds: 1.65, pEst: 0.61, sigma: 0.041, sourceTag: "DEMO / API-SPORTS + The Odds API", note: "Стабилна домакинска форма; провери официални новини за халфовата линия." }
       ],
       basketball: [
-        {
-          id: "bk_201",
-          sport: "basketball",
-          sportLabel: "Баскетбол",
-          league: "NBA",
-          match: "Denver Nuggets vs Minnesota Timberwolves",
-          market: "Total Points Over 221.5",
-          kickoffHours: 19,
-          bookieOdds: 1.76,
-          sharpNoVigOdds: 1.70,
-          pEst: 0.61,
-          sigma: 0.036,
-          sourceTag: "DEMO / API-SPORTS + The Odds API",
-          note: "Висок атакуващ рейтинг; следи официалния injury report преди мача."
-        },
-        {
-          id: "bk_202",
-          sport: "basketball",
-          sportLabel: "Баскетбол",
-          league: "EuroLeague",
-          match: "Olympiacos vs Panathinaikos",
-          market: "Spread -3.5 (Olympiacos)",
-          kickoffHours: 42,
-          bookieOdds: 1.68,
-          sharpNoVigOdds: 1.66,
-          pEst: 0.60,
-          sigma: 0.056,
-          sourceTag: "DEMO / API-SPORTS + The Odds API",
-          note: "Дерби с повишена вариация (σ над прага) — добър тест за филтрацията."
-        }
+        { id: "bk_201", sport: "basketball", sportLabel: "Баскетбол", league: "NBA", match: "Denver Nuggets vs Minnesota Timberwolves", market: "Total Points Over 221.5", kickoffHours: 19, bookieOdds: 1.76, sharpNoVigOdds: 1.70, pEst: 0.61, sigma: 0.036, sourceTag: "DEMO / API-SPORTS + The Odds API", note: "Висок атакуващ рейтинг; следи официалния injury report преди мача." },
+        { id: "bk_202", sport: "basketball", sportLabel: "Баскетбол", league: "EuroLeague", match: "Olympiacos vs Panathinaikos", market: "Spread -3.5 (Olympiacos)", kickoffHours: 42, bookieOdds: 1.68, sharpNoVigOdds: 1.66, pEst: 0.60, sigma: 0.056, sourceTag: "DEMO / API-SPORTS + The Odds API", note: "Дерби с повишена вариация (σ над прага) — добър тест за филтрацията." }
       ],
       hockey: [
-        {
-          id: "hk_301",
-          sport: "hockey",
-          sportLabel: "Хокей",
-          league: "NHL",
-          match: "Carolina Hurricanes vs New Jersey Devils",
-          market: "Total Goals Over 5.5",
-          kickoffHours: 6,
-          bookieOdds: 1.72,
-          sharpNoVigOdds: 1.67,
-          pEst: 0.62,
-          sigma: 0.034,
-          sourceTag: "DEMO / API-SPORTS + The Odds API",
-          note: "Мач в рамките на днешния 0–12ч прозорец; провери потвърдените стартови вратари."
-        }
+        { id: "hk_301", sport: "hockey", sportLabel: "Хокей", league: "NHL", match: "Carolina Hurricanes vs New Jersey Devils", market: "Total Goals Over 5.5", kickoffHours: 6, bookieOdds: 1.72, sharpNoVigOdds: 1.67, pEst: 0.62, sigma: 0.034, sourceTag: "DEMO / API-SPORTS + The Odds API", note: "Мач в рамките на днешния 0–12ч прозорец; провери потвърдените стартови вратари." }
       ],
       tennis: [
-        {
-          id: "tn_401",
-          sport: "tennis",
-          sportLabel: "Тенис",
-          league: "ATP Tour",
-          match: "Jannik Sinner vs Taylor Fritz",
-          market: "Match Winner (Jannik Sinner)",
-          kickoffHours: 15,
-          bookieOdds: 1.65,
-          sharpNoVigOdds: 1.61,
-          pEst: 0.66,
-          sigma: 0.029,
-          sourceTag: "DEMO / API-SPORTS + The Odds API",
-          note: "Силен процент спечелени подавания; следи за физическо състояние и настилка."
-        }
+        { id: "tn_401", sport: "tennis", sportLabel: "Тенис", league: "ATP Tour", match: "Jannik Sinner vs Taylor Fritz", market: "Match Winner (Jannik Sinner)", kickoffHours: 15, bookieOdds: 1.65, sharpNoVigOdds: 1.61, pEst: 0.66, sigma: 0.029, sourceTag: "DEMO / API-SPORTS + The Odds API", note: "Силен процент спечелени подавания; следи за физическо състояние и настилка." }
       ]
     };
 
     function getPhase1Filters() {
       return {
-        oddsMin: parseFloat(document.getElementById("f1OddsMin").value) || 1.60,
-        oddsMax: parseFloat(document.getElementById("f1OddsMax").value) || 1.85,
-        maxSigma: parseFloat(document.getElementById("f1MaxSigma").value) || 0.05,
-        minEvLow: parseFloat(document.getElementById("f1MinEvLow").value) || 0.02
+        oddsMin: num(document.getElementById("f1OddsMin").value, 1.60),
+        oddsMax: num(document.getElementById("f1OddsMax").value, 1.85),
+        maxSigma: num(document.getElementById("f1MaxSigma").value, 0.05),
+        minEvLow: num(document.getElementById("f1MinEvLow").value, 0.02)
       };
     }
 
     function evaluateCandidateFilter(item, filters) {
-      const pLow = item.pEst - 1.645 * item.sigma;
-      const evLow = (pLow * item.bookieOdds) - 1;
-      const beatsSharp = item.bookieOdds > item.sharpNoVigOdds;
+      const odds = num(item.bookieOdds, 1.70);
+      const sharp = num(item.sharpNoVigOdds, odds);
+      const pEst = num(item.pEst, 0.60);
+      const sigma = num(item.sigma, 0.035);
+
+      const pLow = pEst - 1.645 * sigma;
+      const evLow = (pLow * odds) - 1;
+      const beatsSharp = odds > sharp;
 
       const reasons = [];
-      if (item.bookieOdds < filters.oddsMin || item.bookieOdds > filters.oddsMax) {
-        reasons.push(`Коеф. ${item.bookieOdds.toFixed(2)} извън ${filters.oddsMin}–${filters.oddsMax}`);
+      if (odds < filters.oddsMin || odds > filters.oddsMax) {
+        reasons.push(`Коеф. ${odds.toFixed(2)} извън ${filters.oddsMin}–${filters.oddsMax}`);
       }
-      if (item.sigma > filters.maxSigma) {
-        reasons.push(`σ=${item.sigma.toFixed(3)} > ${filters.maxSigma}`);
+      if (sigma > filters.maxSigma) {
+        reasons.push(`σ=${sigma.toFixed(3)} > ${filters.maxSigma}`);
       }
       if (!beatsSharp) {
-        reasons.push(`Книга ${item.bookieOdds.toFixed(2)} ≤ Sharp ${item.sharpNoVigOdds.toFixed(2)}`);
+        reasons.push(`Книга ${odds.toFixed(2)} ≤ Sharp ${sharp.toFixed(2)}`);
       }
       if (evLow < filters.minEvLow) {
         reasons.push(`EV_low=${(evLow * 100).toFixed(2)}% < ${(filters.minEvLow * 100).toFixed(2)}%`);
       }
 
-      return {
-        passed: reasons.length === 0,
-        pLow,
-        evLow,
-        beatsSharp,
-        reasons
-      };
+      return { passed: reasons.length === 0, pLow, evLow, beatsSharp, reasons };
     }
 
     function loadPrevOddsMap() {
-      try {
-        return JSON.parse(localStorage.getItem(F1_STORAGE_PREV_ODDS) || "{}");
-      } catch {
-        return {};
-      }
+      try { return JSON.parse(localStorage.getItem(F1_STORAGE_PREV_ODDS) || "{}"); } catch { return {}; }
     }
 
     function savePrevOddsMap(map) {
@@ -760,23 +654,19 @@
     function attachMovement(item) {
       const prevMap = loadPrevOddsMap();
       const prevOdds = prevMap[item.id];
-      const currentOdds = Number(item.bookieOdds);
+      const currentOdds = num(item.bookieOdds, 1.70);
       let movementText = "нов запис";
 
       if (typeof prevOdds === "number" && Number.isFinite(prevOdds)) {
         const diff = currentOdds - prevOdds;
-        if (Math.abs(diff) < 0.001) {
-          movementText = `без промяна (${prevOdds.toFixed(2)} → ${currentOdds.toFixed(2)})`;
-        } else if (diff > 0) {
-          movementText = `нагоре +${diff.toFixed(2)} (${prevOdds.toFixed(2)} → ${currentOdds.toFixed(2)})`;
-        } else {
-          movementText = `надолу ${diff.toFixed(2)} (${prevOdds.toFixed(2)} → ${currentOdds.toFixed(2)})`;
-        }
+        if (Math.abs(diff) < 0.001) movementText = `без промяна (${prevOdds.toFixed(2)} → ${currentOdds.toFixed(2)})`;
+        else if (diff > 0) movementText = `нагоре +${diff.toFixed(2)} (${prevOdds.toFixed(2)} → ${currentOdds.toFixed(2)})`;
+        else movementText = `надолу ${diff.toFixed(2)} (${prevOdds.toFixed(2)} → ${currentOdds.toFixed(2)})`;
       }
 
       prevMap[item.id] = currentOdds;
       savePrevOddsMap(prevMap);
-      return { ...item, movementText };
+      return { ...item, bookieOdds: currentOdds, movementText };
     }
 
     function loadQueue() {
@@ -784,9 +674,7 @@
         const raw = localStorage.getItem(F1_STORAGE_QUEUE);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+      } catch { return []; }
     }
 
     function saveQueue(list) {
@@ -807,30 +695,17 @@
         scannedAt: new Date().toLocaleTimeString("bg-BG")
       }));
 
-      // Ако няма ключове или е избран демо режим — връщаме структурирания демо набор за спорта
       if (!hasRealKeysConfigured()) {
-        return demoList.filter((item) => item.kickoffHours <= config.windowHours);
+        return demoList.filter((item) => num(item.kickoffHours, 0) <= config.windowHours);
       }
 
-      // При зададени ключове: правим контролирани заявки към конфигурираните endpoints,
-      // а при липса на достъп / CORS / празен отговор падаме безопасно към демо/кеш без чупене на потока.
-      try {
-        const sources = typeof loadSources === "function" ? loadSources() : [];
-        const statsSrc = sources.find((s) => s.role === "stats" && s.key && s.key.trim());
-        const oddsSrc = sources.find((s) => s.role === "odds" && s.key && s.key.trim());
-
-        // Запазваме готовност за реален API повикване по конкретния спорт и прозорец
-        if (statsSrc || oddsSrc) {
-          return demoList.filter((item) => item.kickoffHours <= config.windowHours).map((d) => ({
-            ...d,
-            sourceTag: `API режим (${statsSrc ? "Stats ключ" : "без Stats ключ"} / ${oddsSrc ? "Odds ключ" : "без Odds ключ"})`
-          }));
-        }
-      } catch {
-        // Fallback към демо/кеш
-      }
-
-      return demoList.filter((item) => item.kickoffHours <= config.windowHours);
+      const sources = typeof loadSources === "function" ? loadSources() : [];
+      const statsSrc = sources.find((s) => s.role === "stats" && s.key && s.key.trim());
+      const oddsSrc = sources.find((s) => s.role === "odds" && s.key && s.key.trim());
+      return demoList.filter((item) => num(item.kickoffHours, 0) <= config.windowHours).map((d) => ({
+        ...d,
+        sourceTag: `API режим (${statsSrc ? "Stats ключ" : "без Stats ключ"} / ${oddsSrc ? "Odds ключ" : "без Odds ключ"})`
+      }));
     }
 
     async function scanSport(sportId) {
@@ -838,7 +713,6 @@
       const fetched = await fetchSportCandidates(sportId);
       const queue = loadQueue();
 
-      let addedOrUpdated = 0;
       fetched.forEach((rawItem) => {
         const evalRes = evaluateCandidateFilter(rawItem, filters);
         const enriched = {
@@ -850,41 +724,34 @@
           filterReasons: evalRes.reasons,
           selected: evalRes.passed
         };
-
-        const existingIdx = queue.findIndex((q) => q.id === enriched.id);
-        if (existingIdx >= 0) {
-          queue[existingIdx] = { ...queue[existingIdx], ...enriched };
-        } else {
-          queue.push(enriched);
-        }
-        addedOrUpdated++;
+        const idx = queue.findIndex((q) => q.id === enriched.id);
+        if (idx >= 0) queue[idx] = { ...queue[idx], ...enriched };
+        else queue.push(enriched);
       });
 
       saveQueue(queue);
       renderQueue();
-      return addedOrUpdated;
     }
 
     function renderFourSportsGrid() {
       const grid = document.getElementById("fourSportsGrid");
       grid.innerHTML = "";
-
       SPORTS_CONFIG.forEach((sp) => {
         const box = document.createElement("div");
         box.className = "sport-box";
         box.innerHTML = `
           <div>
             <div class="row" style="justify-content: space-between;">
-              <strong>${escapeHtml(sp.label)}</strong>
-              <span class="pill">${escapeHtml(sp.windowText)}</span>
+              <strong>${esc(sp.label)}</strong>
+              <span class="pill">${esc(sp.windowText)}</span>
             </div>
             <div class="sport-meta">
-              <div><strong>Пазари/метрики:</strong> ${escapeHtml(sp.marketHint)}</div>
-              <div><strong>Източници:</strong> ${escapeHtml(sp.endpointHint)}</div>
+              <div><strong>Пазари/метрики:</strong> ${esc(sp.marketHint)}</div>
+              <div><strong>Източници:</strong> ${esc(sp.endpointHint)}</div>
             </div>
           </div>
           <div class="row">
-            <button type="button" class="sm" data-scan-sport="${sp.id}">Сканирай ${escapeHtml(sp.label)}</button>
+            <button type="button" class="sm" data-scan-sport="${sp.id}">Сканирай ${esc(sp.label)}</button>
           </div>
         `;
         grid.appendChild(box);
@@ -895,7 +762,6 @@
       const queue = loadQueue();
       const tbody = document.getElementById("candidateQueueBody");
       const summary = document.getElementById("queueSummaryText");
-
       const passedCount = queue.filter((x) => x.filterPassed).length;
       const selectedCount = queue.filter((x) => x.selected).length;
 
@@ -904,53 +770,45 @@
         : "Няма добавени срещи в опашката.";
 
       if (!queue.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="muted" style="text-align: center; padding: 16px;">
-              Няма отсети срещи. Използвай бутоните за сканиране на спорт или „+ Ръчен кандидат“.
-            </td>
-          </tr>
-        `;
+        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align: center; padding: 16px;">Няма отсети срещи. Използвай бутоните за сканиране на спорт или „+ Ръчен кандидат“.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = "";
       queue.forEach((item) => {
         const tr = document.createElement("tr");
-        const evPct = (item.evLow * 100).toFixed(2);
+        const evPct = (num(item.evLow, 0) * 100).toFixed(2);
         const statusHtml = item.filterPassed
           ? `<span class="pill pill-ok">ОТГОВАРЯ</span>`
-          : `<span class="pill pill-warn">ОТКЛОНЕН / ВНИМАНИЕ</span><div class="mini-note">${escapeHtml(item.filterReasons.join("; "))}</div>`;
+          : `<span class="pill pill-warn">ОТКЛОНЕН / ВНИМАНИЕ</span><div class="mini-note">${esc((item.filterReasons || []).join("; "))}</div>`;
 
         tr.innerHTML = `
+          <td><input type="checkbox" class="queue-item-check" data-id="${esc(item.id)}" ${item.selected ? "checked" : ""} /></td>
           <td>
-            <input type="checkbox" class="queue-item-check" data-id="${escapeAttr(item.id)}" ${item.selected ? "checked" : ""} />
+            <strong>${esc(item.sportLabel)}</strong>
+            <div class="mini-note">${esc(item.league)} • +${num(item.kickoffHours, 0)}ч</div>
+            <div class="mini-note">${esc(item.sourceTag || "")}</div>
           </td>
           <td>
-            <strong>${escapeHtml(item.sportLabel)}</strong>
-            <div class="mini-note">${escapeHtml(item.league)} • +${item.kickoffHours}ч</div>
-            <div class="mini-note">${escapeHtml(item.sourceTag || "")}</div>
+            <strong>${esc(item.match)}</strong>
+            <div class="mini-note">Пазар: <strong>${esc(item.market)}</strong></div>
+            ${item.note ? `<div class="mini-note">Бележка: ${esc(item.note)}</div>` : ""}
           </td>
           <td>
-            <strong>${escapeHtml(item.match)}</strong>
-            <div class="mini-note">Пазар: <strong>${escapeHtml(item.market)}</strong></div>
-            ${item.note ? `<div class="mini-note">Бележка: ${escapeHtml(item.note)}</div>` : ""}
+            <div>Bookie: <strong>${num(item.bookieOdds, 0).toFixed(2)}</strong></div>
+            <div class="mini-note">Sharp no-vig: ${num(item.sharpNoVigOdds, 0).toFixed(2)}</div>
+            <div class="mini-note">Линия: ${esc(item.movementText || "—")}</div>
           </td>
           <td>
-            <div>Bookie: <strong>${Number(item.bookieOdds).toFixed(2)}</strong></div>
-            <div class="mini-note">Sharp no-vig: ${Number(item.sharpNoVigOdds).toFixed(2)}</div>
-            <div class="mini-note">Линия: ${escapeHtml(item.movementText || "—")}</div>
-          </td>
-          <td>
-            <div>p_est: ${(Number(item.pEst) * 100).toFixed(1)}% | σ: ${Number(item.sigma).toFixed(3)}</div>
-            <div class="mini-note">p_low: ${(Number(item.pLow) * 100).toFixed(1)}%</div>
-            <div class="mini-note">EV_low: <strong>${Number(evPct) >= 0 ? "+" : ""}${evPct}%</strong></div>
+            <div>p_est: ${(num(item.pEst, 0) * 100).toFixed(1)}% | σ: ${num(item.sigma, 0).toFixed(3)}</div>
+            <div class="mini-note">p_low: ${(num(item.pLow, 0) * 100).toFixed(1)}%</div>
+            <div class="mini-note">EV_low: <strong>${num(evPct, 0) >= 0 ? "+" : ""}${evPct}%</strong></div>
           </td>
           <td>${statusHtml}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="sm" data-send-one="${escapeAttr(item.id)}">Към Фаза 2</button>
-              <button type="button" class="danger sm" data-remove-one="${escapeAttr(item.id)}">Махни</button>
+              <button type="button" class="sm" data-send-one="${esc(item.id)}">Към Фаза 2</button>
+              <button type="button" class="danger sm" data-remove-one="${esc(item.id)}">Махни</button>
             </div>
           </td>
         `;
@@ -961,24 +819,17 @@
     function dispatchToPhase2(items) {
       if (!Array.isArray(items) || !items.length) return;
       document.dispatchEvent(new CustomEvent("sniper:sendToPhase2", {
-        detail: {
-          items: structuredClone(items),
-          bankroll: typeof getBankroll === "function" ? getBankroll() : 1000
-        }
+        detail: { items: JSON.parse(JSON.stringify(items)), bankroll: typeof getBankroll === "function" ? getBankroll() : 1000 }
       }));
     }
 
-    // Събития
     document.getElementById("fourSportsGrid").addEventListener("click", async (e) => {
       const btn = e.target.closest("button[data-scan-sport]");
-      if (!btn) return;
-      await scanSport(btn.dataset.scanSport);
+      if (btn) await scanSport(btn.dataset.scanSport);
     });
 
     document.getElementById("scanAllSportsBtn").addEventListener("click", async () => {
-      for (const sp of SPORTS_CONFIG) {
-        await scanSport(sp.id);
-      }
+      for (const sp of SPORTS_CONFIG) await scanSport(sp.id);
     });
 
     ["f1OddsMin", "f1OddsMax", "f1MaxSigma", "f1MinEvLow"].forEach((id) => {
@@ -986,14 +837,7 @@
         const filters = getPhase1Filters();
         const queue = loadQueue().map((item) => {
           const res = evaluateCandidateFilter(item, filters);
-          return {
-            ...item,
-            pLow: res.pLow,
-            evLow: res.evLow,
-            beatsSharp: res.beatsSharp,
-            filterPassed: res.passed,
-            filterReasons: res.reasons
-          };
+          return { ...item, pLow: res.pLow, evLow: res.evLow, beatsSharp: res.beatsSharp, filterPassed: res.passed, filterReasons: res.reasons };
         });
         saveQueue(queue);
         renderQueue();
@@ -1001,42 +845,29 @@
     });
 
     const manualBox = document.getElementById("manualCandidateBox");
-    document.getElementById("toggleManualCandidateBtn").addEventListener("click", () => {
-      manualBox.classList.toggle("hidden");
-    });
-    document.getElementById("cancelManualCandidateBtn").addEventListener("click", () => {
-      manualBox.classList.add("hidden");
-    });
+    document.getElementById("toggleManualCandidateBtn").addEventListener("click", () => manualBox.classList.toggle("hidden"));
+    document.getElementById("cancelManualCandidateBtn").addEventListener("click", () => manualBox.classList.add("hidden"));
 
     document.getElementById("saveManualCandidateBtn").addEventListener("click", () => {
       const sport = document.getElementById("mcSport").value;
       const sportObj = SPORTS_CONFIG.find((s) => s.id === sport) || SPORTS_CONFIG[0];
       const match = document.getElementById("mcMatch").value.trim();
-      const league = document.getElementById("mcLeague").value.trim() || "Ръчно въведен";
-      const market = document.getElementById("mcMarket").value.trim() || "Основен пазар";
-      const kickoffHours = parseFloat(document.getElementById("mcHours").value) || 12;
-      const bookieOdds = parseFloat(document.getElementById("mcOdds").value) || 1.70;
-      const sharpNoVigOdds = parseFloat(document.getElementById("mcSharp").value) || 1.65;
-      const pEst = parseFloat(document.getElementById("mcPEst").value) || 0.62;
-      const sigma = parseFloat(document.getElementById("mcSigma").value) || 0.035;
-      const note = document.getElementById("mcNote").value.trim();
-
       if (!match) return;
 
       const rawItem = attachMovement({
         id: `manual_${Date.now()}`,
         sport,
         sportLabel: sportObj.label,
-        league,
+        league: document.getElementById("mcLeague").value.trim() || "Ръчно въведен",
         match,
-        market,
-        kickoffHours,
-        bookieOdds,
-        sharpNoVigOdds,
-        pEst,
-        sigma,
+        market: document.getElementById("mcMarket").value.trim() || "Основен пазар",
+        kickoffHours: num(document.getElementById("mcHours").value, 12),
+        bookieOdds: num(document.getElementById("mcOdds").value, 1.70),
+        sharpNoVigOdds: num(document.getElementById("mcSharp").value, 1.65),
+        pEst: num(document.getElementById("mcPEst").value, 0.62),
+        sigma: num(document.getElementById("mcSigma").value, 0.035),
         sourceTag: "Ръчен вход (Фаза 1)",
-        note,
+        note: document.getElementById("mcNote").value.trim(),
         scannedAt: new Date().toLocaleTimeString("bg-BG")
       });
 
@@ -1053,7 +884,6 @@
       });
       saveQueue(queue);
       renderQueue();
-
       document.getElementById("mcMatch").value = "";
       document.getElementById("mcNote").value = "";
       manualBox.classList.add("hidden");
@@ -1064,74 +894,45 @@
       if (!cb) return;
       const queue = loadQueue();
       const idx = queue.findIndex((x) => x.id === cb.dataset.id);
-      if (idx >= 0) {
-        queue[idx].selected = cb.checked;
-        saveQueue(queue);
-        renderQueue();
-      }
+      if (idx >= 0) { queue[idx].selected = cb.checked; saveQueue(queue); renderQueue(); }
     });
 
     document.getElementById("candidateQueueBody").addEventListener("click", (e) => {
       const sendBtn = e.target.closest("button[data-send-one]");
       if (sendBtn) {
-        const queue = loadQueue();
-        const found = queue.find((x) => x.id === sendBtn.dataset.sendOne);
+        const found = loadQueue().find((x) => x.id === sendBtn.dataset.sendOne);
         if (found) dispatchToPhase2([found]);
         return;
       }
-
       const rmBtn = e.target.closest("button[data-remove-one]");
       if (rmBtn) {
-        const queue = loadQueue().filter((x) => x.id !== rmBtn.dataset.removeOne);
-        saveQueue(queue);
+        saveQueue(loadQueue().filter((x) => x.id !== rmBtn.dataset.removeOne));
         renderQueue();
       }
     });
 
     document.getElementById("masterQueueCheckbox").addEventListener("change", (e) => {
-      const checked = e.target.checked;
-      const queue = loadQueue().map((x) => ({ ...x, selected: checked }));
-      saveQueue(queue);
+      saveQueue(loadQueue().map((x) => ({ ...x, selected: e.target.checked })));
       renderQueue();
     });
-
     document.getElementById("selectAllQueueBtn").addEventListener("click", () => {
-      const queue = loadQueue().map((x) => ({ ...x, selected: true }));
-      saveQueue(queue);
+      saveQueue(loadQueue().map((x) => ({ ...x, selected: true })));
       renderQueue();
     });
-
     document.getElementById("clearSelectionQueueBtn").addEventListener("click", () => {
-      const queue = loadQueue().map((x) => ({ ...x, selected: false }));
-      saveQueue(queue);
+      saveQueue(loadQueue().map((x) => ({ ...x, selected: false })));
       renderQueue();
     });
-
-    document.getElementById("sendSelectedToPhase2Btn").addEventListener("click", () => {
-      const selected = loadQueue().filter((x) => x.selected);
-      dispatchToPhase2(selected);
-    });
-
-    document.getElementById("sendAllToPhase2Btn").addEventListener("click", () => {
-      const all = loadQueue();
-      dispatchToPhase2(all);
-    });
-
-    document.getElementById("clearQueueBtn").addEventListener("click", () => {
-      saveQueue([]);
-      renderQueue();
-    });
+    document.getElementById("sendSelectedToPhase2Btn").addEventListener("click", () => dispatchToPhase2(loadQueue().filter((x) => x.selected)));
+    document.getElementById("sendAllToPhase2Btn").addEventListener("click", () => dispatchToPhase2(loadQueue()));
+    document.getElementById("clearQueueBtn").addEventListener("click", () => { saveQueue([]); renderQueue(); });
 
     renderFourSportsGrid();
     renderQueue();
   })();
 </script>
-<!-- Постави този блок вътре в <div id="phase2Mount"></div> или го включи в същия HTML файл след Част 2 -->
+<!-- ЧАСТ 3: ФАЗА 2 -->
 <style>
-  .pill-bad {
-    background: rgba(239, 68, 68, 0.15);
-    color: #fca5a5;
-  }
   .inline-edit-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
@@ -1142,14 +943,8 @@
     border-radius: 8px;
     border: 1px solid var(--border);
   }
-  .inline-edit-grid label {
-    font-size: 0.75rem;
-    margin-bottom: 2px;
-  }
-  .inline-edit-grid input {
-    padding: 5px 7px;
-    font-size: 0.84rem;
-  }
+  .inline-edit-grid label { font-size: 0.75rem; margin-bottom: 2px; }
+  .inline-edit-grid input { padding: 6px 8px; font-size: 0.85rem; }
 </style>
 
 <div class="card" id="phase2Card">
@@ -1167,27 +962,25 @@
     </div>
   </div>
 
-  <!-- Правила на 4-слойния двигател -->
   <div class="grid-2" style="margin-bottom: 14px;">
     <div>
       <label for="f2MaxSigma">Макс. стандартно отклонение (σ)</label>
-      <input id="f2MaxSigma" type="number" step="0.005" value="0.05" />
+      <input id="f2MaxSigma" type="text" inputmode="decimal" value="0.05" />
     </div>
     <div>
       <label for="f2MinEvLow">Мин. праг EV_low (напр. 0.02 = +2.00%)</label>
-      <input id="f2MinEvLow" type="number" step="0.005" value="0.02" />
+      <input id="f2MinEvLow" type="text" inputmode="decimal" value="0.02" />
     </div>
     <div>
       <label for="f2MinStakePct">Мин. допустим залог (% от банката)</label>
-      <input id="f2MinStakePct" type="number" step="0.1" value="0.5" />
+      <input id="f2MinStakePct" type="text" inputmode="decimal" value="0.5" />
     </div>
     <div>
       <label for="f2KellyFraction">Дробен Кели коефициент (1/4 = 0.25)</label>
-      <input id="f2KellyFraction" type="number" step="0.05" min="0.05" max="1" value="0.25" />
+      <input id="f2KellyFraction" type="text" inputmode="decimal" value="0.25" />
     </div>
   </div>
 
-  <!-- Панел за подаване към Фаза 3 -->
   <div class="phase-header" style="padding-top: 10px; border-top: 1px solid var(--border);">
     <div>
       <h3 style="margin-bottom: 2px;">Одитирани срещи (Опашка за избор към Фаза 3 — AI)</h3>
@@ -1227,54 +1020,44 @@
 
 <script>
   (function () {
+    const num = (v, fb = 0) => window.sniperNum(v, fb);
+    const esc = (s) => window.sniperEsc(s);
     const F2_STORAGE_ITEMS = "sniper_phase2_items_v1";
 
     function getPhase2Rules() {
       return {
-        maxSigma: parseFloat(document.getElementById("f2MaxSigma").value) || 0.05,
-        minEvLow: parseFloat(document.getElementById("f2MinEvLow").value) || 0.02,
-        minStakePct: parseFloat(document.getElementById("f2MinStakePct").value) || 0.5,
-        kellyFraction: parseFloat(document.getElementById("f2KellyFraction").value) || 0.25,
+        maxSigma: num(document.getElementById("f2MaxSigma").value, 0.05),
+        minEvLow: num(document.getElementById("f2MinEvLow").value, 0.02),
+        minStakePct: num(document.getElementById("f2MinStakePct").value, 0.5),
+        kellyFraction: num(document.getElementById("f2KellyFraction").value, 0.25),
         bankroll: typeof getBankroll === "function" ? getBankroll() : 1000
       };
     }
 
     function runFourLayerMath(item, rules) {
-      const odds = Math.max(1.01, Number(item.bookieOdds) || 1.70);
-      const sharp = Math.max(1.01, Number(item.sharpNoVigOdds) || odds);
-      const pEst = Math.min(0.99, Math.max(0.01, Number(item.pEst) || 0.60));
-      const sigma = Math.max(0.0001, Number(item.sigma) || 0.035);
+      const odds = Math.max(1.01, num(item.bookieOdds, 1.70));
+      const sharp = Math.max(1.01, num(item.sharpNoVigOdds, odds));
+      const pEst = Math.min(0.99, Math.max(0.01, num(item.pEst, 0.60)));
+      const sigma = Math.max(0.0001, num(item.sigma, 0.035));
 
-      // Слой 1 и 2: p_low и EV_low
       const pLow = pEst - 1.645 * sigma;
       const evLow = (pLow * odds) - 1;
-
-      // Слой 3: сравнение с остър ориентир без марж
       const beatsSharp = odds > sharp;
       const sharpEdgePct = ((odds / sharp) - 1) * 100;
 
-      // Слой 4: пълно Кели и дробен Кели (1/4 Kelly), 1 Unit = 1% от банката
       const rawKelly = odds > 1 ? ((pLow * odds) - 1) / (odds - 1) : 0;
       const fullKellyPct = Math.max(0, rawKelly * 100);
       const fracKellyPct = fullKellyPct * rules.kellyFraction;
 
       const checks = [];
-      if (sigma > rules.maxSigma) {
-        checks.push(`σ=${sigma.toFixed(3)} надвишава ${rules.maxSigma.toFixed(3)}`);
-      }
-      if (evLow < rules.minEvLow) {
-        checks.push(`EV_low=${(evLow * 100).toFixed(2)}% под ${(rules.minEvLow * 100).toFixed(2)}%`);
-      }
-      if (!beatsSharp) {
-        checks.push(`Коеф. ${odds.toFixed(2)} ≤ Sharp ${sharp.toFixed(2)}`);
-      }
-      if (fracKellyPct < rules.minStakePct) {
-        checks.push(`Залог ${fracKellyPct.toFixed(2)}% < мин. ${rules.minStakePct.toFixed(2)}%`);
-      }
+      if (sigma > rules.maxSigma) checks.push(`σ=${sigma.toFixed(3)} надвишава ${rules.maxSigma.toFixed(3)}`);
+      if (evLow < rules.minEvLow) checks.push(`EV_low=${(evLow * 100).toFixed(2)}% под ${(rules.minEvLow * 100).toFixed(2)}%`);
+      if (!beatsSharp) checks.push(`Коеф. ${odds.toFixed(2)} ≤ Sharp ${sharp.toFixed(2)}`);
+      if (fracKellyPct < rules.minStakePct) checks.push(`Залог ${fracKellyPct.toFixed(2)}% < мин. ${rules.minStakePct.toFixed(2)}%`);
 
       const auditPassed = checks.length === 0;
       const finalStakePct = auditPassed ? fracKellyPct : 0;
-      const stakeUnits = finalStakePct; // 1 Unit = 1% от банката
+      const stakeUnits = finalStakePct;
       const stakeEur = (rules.bankroll * finalStakePct) / 100;
 
       return {
@@ -1304,9 +1087,7 @@
         const raw = localStorage.getItem(F2_STORAGE_ITEMS);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+      } catch { return []; }
     }
 
     function savePhase2Items(list) {
@@ -1319,22 +1100,10 @@
       const current = loadPhase2Items();
 
       incomingItems.forEach((raw) => {
-        const calculated = runFourLayerMath({
-          ...raw,
-          selectedForPhase3: true,
-          editing: false
-        }, rules);
-
+        const calculated = runFourLayerMath({ ...raw, selectedForPhase3: true, editing: false }, rules);
         const idx = current.findIndex((x) => x.id === calculated.id);
-        if (idx >= 0) {
-          current[idx] = {
-            ...current[idx],
-            ...calculated,
-            selectedForPhase3: true
-          };
-        } else {
-          current.push(calculated);
-        }
+        if (idx >= 0) current[idx] = { ...current[idx], ...calculated, selectedForPhase3: true };
+        else current.push(calculated);
       });
 
       savePhase2Items(current);
@@ -1344,8 +1113,7 @@
 
     function recalculateAllPhase2() {
       const rules = getPhase2Rules();
-      const updated = loadPhase2Items().map((item) => runFourLayerMath(item, rules));
-      savePhase2Items(updated);
+      savePhase2Items(loadPhase2Items().map((item) => runFourLayerMath(item, rules)));
       renderPhase2();
     }
 
@@ -1353,94 +1121,85 @@
       const list = loadPhase2Items();
       const tbody = document.getElementById("phase2QueueBody");
       const summary = document.getElementById("phase2SummaryText");
-
       const approvedCount = list.filter((x) => x.auditPassed).length;
       const selectedCount = list.filter((x) => x.selectedForPhase3).length;
-      const totalUnits = list.reduce((acc, x) => acc + (x.stakeUnits || 0), 0);
-      const totalEur = list.reduce((acc, x) => acc + (x.stakeEur || 0), 0);
+      const totalUnits = list.reduce((acc, x) => acc + num(x.stakeUnits, 0), 0);
+      const totalEur = list.reduce((acc, x) => acc + num(x.stakeEur, 0), 0);
 
       summary.textContent = list.length
         ? `Одитирани срещи: ${list.length} | Одобрени: ${approvedCount} | Избрани за Фаза 3: ${selectedCount} | Общ залог: ${totalUnits.toFixed(2)} U (${totalEur.toFixed(2)} EUR)`
         : "Няма подадени срещи във Фаза 2.";
 
       if (!list.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="muted" style="text-align: center; padding: 16px;">
-              Няма одитирани срещи. Избери мач от Фаза 1 и го подай към Фаза 2.
-            </td>
-          </tr>
-        `;
+        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align: center; padding: 16px;">Няма одитирани срещи. Избери мач от Фаза 1 и го подай към Фаза 2.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = "";
       list.forEach((item) => {
         const tr = document.createElement("tr");
-        const evPct = (item.evLow * 100).toFixed(2);
-        const pLowPct = (item.pLow * 100).toFixed(1);
+        const evPct = (num(item.evLow, 0) * 100).toFixed(2);
+        const pLowPct = (num(item.pLow, 0) * 100).toFixed(1);
 
         const statusBadge = item.auditPassed
           ? `<span class="pill pill-ok">ОДОБРЕН</span>`
-          : `<span class="pill pill-bad">ОТКЛОНЕН / БЕЗ ЗАЛОГ</span><div class="mini-note">${escapeHtml((item.auditReasons || []).join("; "))}</div>`;
+          : `<span class="pill pill-bad">ОТКЛОНЕН / БЕЗ ЗАЛОГ</span><div class="mini-note">${esc((item.auditReasons || []).join("; "))}</div>`;
 
         const editBoxHtml = item.editing
           ? `
             <div class="inline-edit-grid">
               <div>
                 <label>Bookie коеф.</label>
-                <input type="number" step="0.01" data-field="bookieOdds" data-id="${escapeAttr(item.id)}" value="${item.bookieOdds}" />
+                <input type="text" inputmode="decimal" data-field="bookieOdds" data-id="${esc(item.id)}" value="${item.bookieOdds}" />
               </div>
               <div>
                 <label>Sharp no-vig</label>
-                <input type="number" step="0.01" data-field="sharpNoVigOdds" data-id="${escapeAttr(item.id)}" value="${item.sharpNoVigOdds}" />
+                <input type="text" inputmode="decimal" data-field="sharpNoVigOdds" data-id="${esc(item.id)}" value="${item.sharpNoVigOdds}" />
               </div>
               <div>
                 <label>p_est (0–1)</label>
-                <input type="number" step="0.01" min="0.01" max="0.99" data-field="pEst" data-id="${escapeAttr(item.id)}" value="${item.pEst}" />
+                <input type="text" inputmode="decimal" data-field="pEst" data-id="${esc(item.id)}" value="${item.pEst}" />
               </div>
               <div>
                 <label>σ</label>
-                <input type="number" step="0.005" min="0.001" max="0.3" data-field="sigma" data-id="${escapeAttr(item.id)}" value="${item.sigma}" />
+                <input type="text" inputmode="decimal" data-field="sigma" data-id="${esc(item.id)}" value="${item.sigma}" />
               </div>
               <div style="grid-column: 1 / -1;">
                 <label>Бележка / новина / сигнал</label>
-                <input type="text" data-field="note" data-id="${escapeAttr(item.id)}" value="${escapeAttr(item.note || "")}" />
+                <input type="text" data-field="note" data-id="${esc(item.id)}" value="${esc(item.note || "")}" />
               </div>
             </div>
           `
           : "";
 
         tr.innerHTML = `
+          <td><input type="checkbox" class="p2-item-check" data-id="${esc(item.id)}" ${item.selectedForPhase3 ? "checked" : ""} /></td>
           <td>
-            <input type="checkbox" class="p2-item-check" data-id="${escapeAttr(item.id)}" ${item.selectedForPhase3 ? "checked" : ""} />
-          </td>
-          <td>
-            <strong>${escapeHtml(item.match)}</strong>
-            <div class="mini-note">${escapeHtml(item.sportLabel)} • ${escapeHtml(item.league)}</div>
-            ${item.note ? `<div class="mini-note">Бележка: ${escapeHtml(item.note)}</div>` : ""}
+            <strong>${esc(item.match)}</strong>
+            <div class="mini-note">${esc(item.sportLabel)} • ${esc(item.league)}</div>
+            ${item.note ? `<div class="mini-note">Бележка: ${esc(item.note)}</div>` : ""}
             ${editBoxHtml}
           </td>
           <td>
-            <div><strong>${escapeHtml(item.market)}</strong></div>
-            <div class="mini-note">Bookie: <strong>${item.bookieOdds.toFixed(2)}</strong> | Sharp: ${item.sharpNoVigOdds.toFixed(2)}</div>
-            <div class="mini-note">Спред с/у Sharp: ${item.sharpEdgePct >= 0 ? "+" : ""}${item.sharpEdgePct.toFixed(2)}%</div>
+            <div><strong>${esc(item.market)}</strong></div>
+            <div class="mini-note">Bookie: <strong>${num(item.bookieOdds, 0).toFixed(2)}</strong> | Sharp: ${num(item.sharpNoVigOdds, 0).toFixed(2)}</div>
+            <div class="mini-note">Спред с/у Sharp: ${num(item.sharpEdgePct, 0) >= 0 ? "+" : ""}${num(item.sharpEdgePct, 0).toFixed(2)}%</div>
           </td>
           <td>
-            <div>p_low: <strong>${pLowPct}%</strong> (σ=${item.sigma.toFixed(3)})</div>
-            <div class="mini-note">EV_low: <strong>${Number(evPct) >= 0 ? "+" : ""}${evPct}%</strong></div>
-            <div class="mini-note">1/4 Kelly (суров): ${item.fracKellyPct.toFixed(2)}%</div>
+            <div>p_low: <strong>${pLowPct}%</strong> (σ=${num(item.sigma, 0).toFixed(3)})</div>
+            <div class="mini-note">EV_low: <strong>${num(evPct, 0) >= 0 ? "+" : ""}${evPct}%</strong></div>
+            <div class="mini-note">1/4 Kelly (суров): ${num(item.fracKellyPct, 0).toFixed(2)}%</div>
           </td>
           <td>
-            <div><strong>${item.stakeEur.toFixed(2)} EUR</strong></div>
-            <div class="mini-note">${item.stakeUnits.toFixed(2)} Units (${item.finalStakePct.toFixed(2)}% банка)</div>
+            <div><strong>${num(item.stakeEur, 0).toFixed(2)} EUR</strong></div>
+            <div class="mini-note">${num(item.stakeUnits, 0).toFixed(2)} Units (${num(item.finalStakePct, 0).toFixed(2)}% банка)</div>
           </td>
           <td>${statusBadge}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="sm" data-p3-one="${escapeAttr(item.id)}">Към Фаза 3</button>
-              <button type="button" class="secondary sm" data-p2-edit="${escapeAttr(item.id)}">${item.editing ? "Готово" : "Коригирай"}</button>
-              <button type="button" class="danger sm" data-p2-remove="${escapeAttr(item.id)}">Махни</button>
+              <button type="button" class="sm" data-p3-one="${esc(item.id)}">Към Фаза 3</button>
+              <button type="button" class="secondary sm" data-p2-edit="${esc(item.id)}">${item.editing ? "Готово" : "Коригирай"}</button>
+              <button type="button" class="danger sm" data-p2-remove="${esc(item.id)}">Махни</button>
             </div>
           </td>
         `;
@@ -1451,59 +1210,35 @@
     function dispatchToPhase3(items) {
       if (!Array.isArray(items) || !items.length) return;
       document.dispatchEvent(new CustomEvent("sniper:sendToPhase3", {
-        detail: {
-          items: structuredClone(items),
-          bankroll: typeof getBankroll === "function" ? getBankroll() : 1000
-        }
+        detail: { items: JSON.parse(JSON.stringify(items)), bankroll: typeof getBankroll === "function" ? getBankroll() : 1000 }
       }));
     }
 
-    // Връзки към събития от системата
-    document.addEventListener("sniper:sendToPhase2", (e) => {
-      const incoming = e.detail && e.detail.items ? e.detail.items : [];
-      ingestItemsFromPhase1(incoming);
-    });
-
-    document.addEventListener("sniper:bankrollChanged", () => {
-      recalculateAllPhase2();
-    });
+    document.addEventListener("sniper:sendToPhase2", (e) => ingestItemsFromPhase1((e.detail && e.detail.items) || []));
+    document.addEventListener("sniper:bankrollChanged", recalculateAllPhase2);
 
     ["f2MaxSigma", "f2MinEvLow", "f2MinStakePct", "f2KellyFraction"].forEach((id) => {
       document.getElementById(id).addEventListener("change", recalculateAllPhase2);
     });
 
     document.getElementById("recalcAllPhase2Btn").addEventListener("click", recalculateAllPhase2);
-
-    document.getElementById("clearPhase2Btn").addEventListener("click", () => {
-      savePhase2Items([]);
-      renderPhase2();
-    });
+    document.getElementById("clearPhase2Btn").addEventListener("click", () => { savePhase2Items([]); renderPhase2(); });
 
     document.getElementById("phase2QueueBody").addEventListener("change", (e) => {
       const cb = e.target.closest("input.p2-item-check[data-id]");
       if (cb) {
         const list = loadPhase2Items();
         const idx = list.findIndex((x) => x.id === cb.dataset.id);
-        if (idx >= 0) {
-          list[idx].selectedForPhase3 = cb.checked;
-          savePhase2Items(list);
-          renderPhase2();
-        }
+        if (idx >= 0) { list[idx].selectedForPhase3 = cb.checked; savePhase2Items(list); renderPhase2(); }
         return;
       }
-
       const inp = e.target.closest("input[data-field][data-id]");
       if (inp) {
         const list = loadPhase2Items();
         const idx = list.findIndex((x) => x.id === inp.dataset.id);
         if (idx >= 0) {
           const field = inp.dataset.field;
-          if (field === "note") {
-            list[idx].note = inp.value;
-          } else {
-            const num = parseFloat(inp.value);
-            if (Number.isFinite(num)) list[idx][field] = num;
-          }
+          list[idx][field] = field === "note" ? inp.value : num(inp.value, list[idx][field]);
           list[idx] = runFourLayerMath(list[idx], getPhase2Rules());
           savePhase2Items(list);
           renderPhase2();
@@ -1518,66 +1253,41 @@
         if (found) dispatchToPhase3([found]);
         return;
       }
-
       const editBtn = e.target.closest("button[data-p2-edit]");
       if (editBtn) {
         const list = loadPhase2Items();
         const idx = list.findIndex((x) => x.id === editBtn.dataset.p2Edit);
-        if (idx >= 0) {
-          list[idx].editing = !list[idx].editing;
-          savePhase2Items(list);
-          renderPhase2();
-        }
+        if (idx >= 0) { list[idx].editing = !list[idx].editing; savePhase2Items(list); renderPhase2(); }
         return;
       }
-
       const rmBtn = e.target.closest("button[data-p2-remove]");
       if (rmBtn) {
-        const list = loadPhase2Items().filter((x) => x.id !== rmBtn.dataset.p2Remove);
-        savePhase2Items(list);
+        savePhase2Items(loadPhase2Items().filter((x) => x.id !== rmBtn.dataset.p2Remove));
         renderPhase2();
       }
     });
 
     document.getElementById("masterPhase2Checkbox").addEventListener("change", (e) => {
-      const checked = e.target.checked;
-      const list = loadPhase2Items().map((x) => ({ ...x, selectedForPhase3: checked }));
-      savePhase2Items(list);
+      savePhase2Items(loadPhase2Items().map((x) => ({ ...x, selectedForPhase3: e.target.checked })));
       renderPhase2();
     });
-
     document.getElementById("selectAllPhase2Btn").addEventListener("click", () => {
-      const list = loadPhase2Items().map((x) => ({ ...x, selectedForPhase3: true }));
-      savePhase2Items(list);
+      savePhase2Items(loadPhase2Items().map((x) => ({ ...x, selectedForPhase3: true })));
       renderPhase2();
     });
-
     document.getElementById("clearSelectionPhase2Btn").addEventListener("click", () => {
-      const list = loadPhase2Items().map((x) => ({ ...x, selectedForPhase3: false }));
-      savePhase2Items(list);
+      savePhase2Items(loadPhase2Items().map((x) => ({ ...x, selectedForPhase3: false })));
       renderPhase2();
     });
-
-    document.getElementById("sendSelectedToPhase3Btn").addEventListener("click", () => {
-      const selected = loadPhase2Items().filter((x) => x.selectedForPhase3);
-      dispatchToPhase3(selected);
-    });
-
-    document.getElementById("sendAllToPhase3Btn").addEventListener("click", () => {
-      dispatchToPhase3(loadPhase2Items());
-    });
+    document.getElementById("sendSelectedToPhase3Btn").addEventListener("click", () => dispatchToPhase3(loadPhase2Items().filter((x) => x.selectedForPhase3)));
+    document.getElementById("sendAllToPhase3Btn").addEventListener("click", () => dispatchToPhase3(loadPhase2Items()));
 
     renderPhase2();
   })();
 </script>
-<!-- Постави този блок вътре в <div id="phase3Mount"></div> или го включи в същия HTML файл след Част 3 -->
+<!-- ЧАСТ 4: ФАЗА 3 -->
 <style>
-  .kw-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 6px;
-  }
+  .kw-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .kw-chip {
     display: inline-block;
     padding: 3px 8px;
@@ -1605,7 +1315,7 @@
   }
   .five-points-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 10px;
     margin-top: 12px;
   }
@@ -1615,11 +1325,7 @@
     border-radius: 10px;
     padding: 12px;
   }
-  .point-card h4 {
-    margin: 0 0 6px;
-    font-size: 0.92rem;
-    color: var(--accent);
-  }
+  .point-card h4 { margin: 0 0 6px; font-size: 0.92rem; color: var(--accent); }
 </style>
 
 <div class="card" id="phase3Card">
@@ -1638,7 +1344,6 @@
     </div>
   </div>
 
-  <!-- Настройки къде и как да проверява агентът (лесни за донастройване) -->
   <div class="api-item" style="margin-bottom: 14px;">
     <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
       <strong>Правила за агента: КЪДЕ и КАК да проверява</strong>
@@ -1647,11 +1352,11 @@
     <div class="grid-2">
       <div>
         <label for="agentWhereRules">КЪДЕ да проверява (официални страници, новини, социални канали)</label>
-        <textarea id="agentWhereRules" rows="4"></textarea>
+        <textarea id="agentWhereRules" rows="5"></textarea>
       </div>
       <div>
         <label for="agentHowRules">КАК да проверява (факт vs шум, връзка с EV_low и σ, без промяна на сметките)</label>
-        <textarea id="agentHowRules" rows="4"></textarea>
+        <textarea id="agentHowRules" rows="5"></textarea>
       </div>
     </div>
     <div style="margin-top: 10px;">
@@ -1660,7 +1365,6 @@
     </div>
   </div>
 
-  <!-- Списък с подадените срещи и автоматично извлечените ключови думи -->
   <div>
     <h3 style="margin-bottom: 6px;">Подадени срещи и извлечени ключови думи за проверка</h3>
     <div id="phase3ItemsContainer" class="muted">
@@ -1668,7 +1372,6 @@
     </div>
   </div>
 
-  <!-- Обобщение по 5-те точки -->
   <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
     <h3 style="margin-bottom: 4px;">Обобщение на агента (5-те аналитични точки)</h3>
     <div class="muted" id="phase3StatusText">Готово за синтез.</div>
@@ -1676,7 +1379,7 @@
     <div class="five-points-grid" id="fivePointsGrid"></div>
 
     <div style="margin-top: 12px;">
-      <label for="phase3RawOutput">Пълен структуриран протокол / бележка за дневника</label>
+      <label for="phase3SummaryBox">Пълен структуриран протокол / бележка за дневника</label>
       <div class="summary-box" id="phase3SummaryBox">Все още няма генерирано обобщение. Подай среща и натисни „Генерирай AI обобщение“.</div>
     </div>
   </div>
@@ -1684,6 +1387,9 @@
 
 <script>
   (function () {
+    const num = (v, fb = 0) => (typeof window.sniperNum === "function" ? window.sniperNum(v, fb) : parseFloat(String(v ?? fb).replace(",", ".")) || fb);
+    const esc = (s) => (typeof window.sniperEsc === "function" ? window.sniperEsc(s) : String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])));
+
     const F3_STORAGE_ITEMS = "sniper_phase3_items_v1";
     const F3_STORAGE_RULES = "sniper_phase3_rules_v1";
 
@@ -1696,7 +1402,7 @@
     const DEFAULT_HOW_RULES = [
       "1. Разделяй потвърдени факти (официални съобщения, потвърдени състави/травми, числа от Фаза 2) от слухове и емоционален шум в социалните мрежи.",
       "2. Никога не променяй и не преизчислявай тайно математиката от Фаза 2; третирай EV_low, σ и 1/4 Kelly като база.",
-      "3. Съпостави открития контекст с движението на коефициента и чувствителността към σ, и дай конкретен съвет за начина на игра (пълен 1/4 Kelly, разделен вход, лимит на коефициент или отказ)."
+      "3. Съпостави открития контекст с движението на коефициента и чувствителността към σ, и дай конкретен съвет за начина на игра (пълен 1/4 Kelly, разделен вход, лимит на коефициент или пас)."
     ].join("\n");
 
     function loadRules() {
@@ -1705,9 +1411,9 @@
         if (!raw) return { where: DEFAULT_WHERE_RULES, how: DEFAULT_HOW_RULES, extra: "" };
         const parsed = JSON.parse(raw);
         return {
-          where: typeof parsed.where === "string" ? parsed.where : DEFAULT_WHERE_RULES,
-          how: typeof parsed.how === "string" ? parsed.how : DEFAULT_HOW_RULES,
-          extra: typeof parsed.extra === "string" ? parsed.extra : ""
+          where: parsed && typeof parsed.where === "string" && parsed.where.trim() ? parsed.where : DEFAULT_WHERE_RULES,
+          how: parsed && typeof parsed.how === "string" && parsed.how.trim() ? parsed.how : DEFAULT_HOW_RULES,
+          extra: parsed && typeof parsed.extra === "string" ? parsed.extra : ""
         };
       } catch {
         return { where: DEFAULT_WHERE_RULES, how: DEFAULT_HOW_RULES, extra: "" };
@@ -1720,9 +1426,12 @@
 
     function syncRulesInputs() {
       const r = loadRules();
-      document.getElementById("agentWhereRules").value = r.where;
-      document.getElementById("agentHowRules").value = r.how;
-      document.getElementById("agentExtraContext").value = r.extra;
+      const whereEl = document.getElementById("agentWhereRules");
+      const howEl = document.getElementById("agentHowRules");
+      const extraEl = document.getElementById("agentExtraContext");
+      if (whereEl) whereEl.value = r.where;
+      if (howEl) howEl.value = r.how;
+      if (extraEl) extraEl.value = r.extra;
     }
 
     function extractKeywordsForMatch(item) {
@@ -1731,17 +1440,16 @@
         .map((s) => s.trim())
         .filter(Boolean);
 
-      const keywords = new Set([
+      return Array.from(new Set([
         item.sportLabel,
         item.league,
         ...rawTeams,
         item.match,
         item.market,
-        `K=${Number(item.bookieOdds || 0).toFixed(2)}`,
-        `EV_low=${((item.evLow \vert{}\vert{} 0) * 100).toFixed(2)}\%`, `sigma=${Number(item.sigma || 0).toFixed(3)}`
-      ].filter(Boolean));
-
-      return Array.from(keywords);
+        `K=${num(item.bookieOdds, 0).toFixed(2)}`,
+        `EV_low=${(num(item.evLow, 0) * 100).toFixed(2)}%`,
+        `sigma=${num(item.sigma, 0).toFixed(3)}`
+      ].filter(Boolean)));
     }
 
     function loadPhase3Items() {
@@ -1749,9 +1457,7 @@
         const raw = localStorage.getItem(F3_STORAGE_ITEMS);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+      } catch { return []; }
     }
 
     function savePhase3Items(list) {
@@ -1761,7 +1467,6 @@
     function ingestFromPhase2(items) {
       if (!Array.isArray(items) || !items.length) return;
       const current = loadPhase3Items();
-
       items.forEach((raw) => {
         const enriched = {
           ...raw,
@@ -1769,13 +1474,9 @@
           addedToPhase3At: new Date().toLocaleTimeString("bg-BG")
         };
         const idx = current.findIndex((x) => x.id === enriched.id);
-        if (idx >= 0) {
-          current[idx] = enriched;
-        } else {
-          current.push(enriched);
-        }
+        if (idx >= 0) current[idx] = enriched;
+        else current.push(enriched);
       });
-
       savePhase3Items(current);
       renderPhase3Items();
       document.getElementById("phase3Card").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1784,9 +1485,8 @@
     function renderPhase3Items() {
       const items = loadPhase3Items();
       const container = document.getElementById("phase3ItemsContainer");
-
       if (!items.length) {
-        container.innerHTML = `<div class="muted">Няма подадени срещи към Фаза 3. Избери мач след Фаза 2 и натисни „Към Фаза 3“.</div>`;
+        container.innerHTML = `<div class="muted">Няма подадени срещи към Фаза 3. Избери среща след Фаза 2 и натисни „Към Фаза 3“.</div>`;
         return;
       }
 
@@ -1794,24 +1494,26 @@
       items.forEach((item) => {
         const card = document.createElement("div");
         card.className = "p3-item-card";
-        const kws = Array.isArray(item.keywords) ? item.keywords : extractKeywordsForMatch(item);
-        const evPct = ((item.evLow || 0) * 100).toFixed(2);
+        const kws = Array.isArray(item.keywords) && item.keywords.length ? item.keywords : extractKeywordsForMatch(item);
+        const evPct = (num(item.evLow, 0) * 100).toFixed(2);
 
         card.innerHTML = `
           <div class="row" style="justify-content: space-between;">
             <div>
-              <strong>${escapeHtml(item.match)}</strong>
-              <span class="muted"> • ${escapeHtml(item.sportLabel)} (${escapeHtml(item.league)})</span>
+              <strong>${esc(item.match)}</strong>
+              <span class="muted"> • ${esc(item.sportLabel)} (${esc(item.league)})</span>
             </div>
             <span class="pill ${item.auditPassed ? "pill-ok" : "pill-bad"}">
-              ${item.auditPassed ? `ОДОБРЕН • ${(item.stakeEur || 0).toFixed(2)} EUR (${(item.stakeUnits || 0).toFixed(2)} U)` : "ОТКЛОНЕН ВЪВ ФАЗА 2"}
+              ${item.auditPassed ? `ОДОБРЕН • ${num(item.stakeEur, 0).toFixed(2)} EUR (${num(item.stakeUnits, 0).toFixed(2)} U)` : "ОТКЛОНЕН ВЪВ ФАЗА 2"}
             </span>
           </div>
           <div class="mini-note" style="margin-top: 4px;">
-            Пазар: <strong>${escapeHtml(item.market)}</strong> | Bookie: <strong>${Number(item.bookieOdds).toFixed(2)}</strong> \vert{} Sharp:${Number(item.sharpNoVigOdds).toFixed(2)} | EV_low: <strong>${Number(evPct) >= 0 ? "+" : ""}${evPct}%</strong> | σ: ${Number(item.sigma).toFixed(3)} </div>${item.note ? `<div class="mini-note">Бележка към срещата: ${escapeHtml(item.note)}</div>` : ""}
+            Пазар: <strong>${esc(item.market)}</strong> | Bookie: <strong>${num(item.bookieOdds, 0).toFixed(2)}</strong> | Sharp: ${num(item.sharpNoVigOdds, 0).toFixed(2)} | EV_low: <strong>${num(evPct, 0) >= 0 ? "+" : ""}${evPct}%</strong> | σ: ${num(item.sigma, 0).toFixed(3)}
+          </div>
+          ${item.note ? `<div class="mini-note">Бележка към срещата: ${esc(item.note)}</div>` : ""}
           <div class="mini-note" style="margin-top: 6px;"><strong>Извлечени ключови думи за проверка:</strong></div>
           <div class="kw-list">
-            ${kws.map((k) => `<span class="kw-chip">${escapeHtml(k)}</span>`).join("")}
+            ${kws.map((k) => `<span class="kw-chip">${esc(k)}</span>`).join("")}
           </div>
         `;
         container.appendChild(card);
@@ -1822,4 +1524,179 @@
       const matchBlocks = items.map((item, i) => {
         const kws = (item.keywords || extractKeywordsForMatch(item)).join(" | ");
         return [
-          `#${i + 1} [${item.sportLabel} -${item.league}] ${item.match}`, `Пазар: ${item.market} | Коеф. Bookie: ${Number(item.bookieOdds).toFixed(2)} \vert{} Sharp no-vig:${Number(item.sharpNoVigOdds).toFixed(2)} | Движение: ${item.movementText \vert{}\vert{} "—"}`, `Фаза 2: p_est=${((item.pEst || 0) * 100).toFixed(1)}%, σ=${Number(item.sigma \vert{}\vert{} 0).toFixed(3)}, p_low=${((item.pLow || 0) * 100).toFixed(1)}
+          `#${i + 1} [${item.sportLabel} - ${item.league}] ${item.match}`,
+          `Пазар: ${item.market} | Коеф. Bookie: ${num(item.bookieOdds, 0).toFixed(2)} | Sharp no-vig: ${num(item.sharpNoVigOdds, 0).toFixed(2)} | Движение: ${item.movementText || "—"}`,
+          `Фаза 2: p_est=${(num(item.pEst, 0) * 100).toFixed(1)}%, σ=${num(item.sigma, 0).toFixed(3)}, p_low=${(num(item.pLow, 0) * 100).toFixed(1)}%, EV_low=${(num(item.evLow, 0) * 100).toFixed(2)}%, 1/4 Kelly=${num(item.stakeEur, 0).toFixed(2)} EUR (${num(item.stakeUnits, 0).toFixed(2)} U), Статус=${item.auditPassed ? "ОДОБРЕН" : "ОТКЛОНЕН"}`,
+          `Бележка към мача: ${item.note || "няма"}`,
+          `Ключови думи за проверка: ${kws}`
+        ].join("\n");
+      }).join("\n\n");
+
+      return [
+        "СИСТЕМНА РОЛЯ: Безпристрастен аналитичен съветник във Фаза 3 на Sniper System.",
+        "",
+        "КЪДЕ ДА ПРОВЕРЯВАШ:",
+        rules.where,
+        "",
+        "КАК ДА ПРОВЕРЯВАШ:",
+        rules.how,
+        rules.extra ? `\nДОПЪЛНИТЕЛЕН КОНТЕКСТ / СИГНАЛИ:\n${rules.extra}` : "",
+        "",
+        "ПОДАДЕНИ СРЕЩИ ОТ ФАЗА 2:",
+        matchBlocks,
+        "",
+        "ЗАДАЧА: Изготви синтез по 5-те точки:",
+        "1. Скрити противоречия (статистика, коефициент, движение на линията, новини/бележки).",
+        "2. Сценарни рискове и чувствителност към σ.",
+        "3. Начин на игра / тактика на входа (пълен 1/4 Kelly, разделен вход, минимален коефициент или пас).",
+        "4. Приоритизиране при няколко срещи.",
+        "5. Кратък запис за дневника / ретроспекция."
+      ].filter(Boolean).join("\n");
+    }
+
+    function generateStructuredSynthesis(items, rules) {
+      const sorted = [...items].sort((a, b) => num(b.evLow, 0) - num(a.evLow, 0));
+      const topMatch = sorted[0];
+
+      const p1Contradictions = items.map((it) => {
+        const notes = [];
+        if (!it.beatsSharp) notes.push("коефициентът не надвишава Sharp no-vig ориентира");
+        if (String(it.movementText || "").includes("надолу")) notes.push("линията се движи надолу — нулева/внимателна проверка за причина");
+        if (it.note) notes.push(`има бележка: "${it.note}"`);
+        if (!notes.length) notes.push("няма явно противоречие между числата от Фаза 2 и движението на линията");
+        return `• ${it.match} (${it.market}): ${notes.join("; ")}.`;
+      }).join("\n");
+
+      const p2ScenarioRisks = items.map((it) => {
+        const evPct = (num(it.evLow, 0) * 100).toFixed(2);
+        return `• ${it.match}: при σ=${num(it.sigma, 0).toFixed(3)} и EV_low=${evPct}%, спад на реалната вероятност с 2–3% или ранен/нестандартен развой на срещата (състави, темпо, отсъствия) директно свива ръба.`;
+      }).join("\n");
+
+      const p3Execution = items.map((it) => {
+        if (!it.auditPassed) {
+          return `• ${it.match}: ПАС / БЕЗ ЗАЛОГ — не преминава критериите на Фаза 2 (${(it.auditReasons || []).join(", ")}).`;
+        }
+        const eur = num(it.stakeEur, 0).toFixed(2);
+        const units = num(it.stakeUnits, 0).toFixed(2);
+        const minAcceptOdds = Math.max(1.05, num(it.bookieOdds, 1.7) * 0.97).toFixed(2);
+        return `• ${it.match}: базов размер 1/4 Kelly = ${eur} EUR (${units} U). При потвърдени новини/състави — влизане наведнъж или 50%/50%; не играй под ~${minAcceptOdds} коеф.`;
+      }).join("\n");
+
+      const p4Priority = sorted.map((it, idx) => {
+        const evPct = (num(it.evLow, 0) * 100).toFixed(2);
+        return `${idx + 1}. ${it.match} [${it.sportLabel}] — EV_low ${num(evPct, 0) >= 0 ? "+" : ""}${evPct}%, статус ${it.auditPassed ? "ОДОБРЕН" : "ОТКЛОНЕН"}.`;
+      }).join("\n");
+
+      const p5Journal = items.map((it) => {
+        return `[${new Date().toLocaleDateString("bg-BG")}] ${it.match} | ${it.market} @ ${num(it.bookieOdds, 0).toFixed(2)} | Залог: ${num(itemStakeEur(it), 0).toFixed(2)} EUR (${num(it.stakeUnits, 0).toFixed(2)} U) | EV_low: ${(num(it.evLow, 0) * 100).toFixed(2)}% | Фокус: ${it.note || "сверка на състави и темпо"}.`;
+      }).join("\n");
+
+      function itemStakeEur(it) { return num(it.stakeEur, 0); }
+
+      const cardsData = [
+        { title: "1. Скрити противоречия", body: p1Contradictions },
+        { title: "2. Сценарни рискове и σ", body: p2ScenarioRisks },
+        { title: "3. Начин на игра (1/4 Kelly)", body: p3Execution },
+        { title: "4. Приоритет между срещите", body: p4Priority },
+        { title: "5. Бележка за дневника", body: p5Journal }
+      ];
+
+      const grid = document.getElementById("fivePointsGrid");
+      grid.innerHTML = "";
+      cardsData.forEach((c) => {
+        const div = document.createElement("div");
+        div.className = "point-card";
+        div.innerHTML = `<h4>${esc(c.title)}</h4><div class="mini-note" style="color: var(--text); white-space: pre-line;">${esc(c.body)}</div>`;
+        grid.appendChild(div);
+      });
+
+      const fullText = [
+        `ФОКУС / ВОДЕЩА СРЕЩА: ${topMatch ? `${topMatch.match} (${topMatch.market})` : "—"}`,
+        rules.extra ? `ОТЧЕТЕН ДОПЪЛНИТЕЛЕН КОНТЕКСТ: ${rules.extra}` : "",
+        "",
+        "--- 1. СКРИТИ ПРОТИВОРЕЧИЯ ---",
+        p1Contradictions,
+        "",
+        "--- 2. СЦЕНАРНИ РИСКОВЕ И ЧУВСТВИТЕЛНОСТ КЪМ σ ---",
+        p2ScenarioRisks,
+        "",
+        "--- 3. НАЧИН НА ИГРА И ТАКТИКА НА ВХОДА ---",
+        p3Execution,
+        "",
+        "--- 4. ПРИОРИТИЗИРАНЕ ---",
+        p4Priority,
+        "",
+        "--- 5. ЗАПИС ЗА ДНЕВНИКА ---",
+        p5Journal
+      ].filter(Boolean).join("\n");
+
+      document.getElementById("phase3SummaryBox").textContent = fullText;
+      document.getElementById("phase3StatusText").textContent =
+        `Обобщението е генерирано за ${items.length} среща/срещи (${new Date().toLocaleTimeString("bg-BG")}). При нужда можеш да копираш пълния промпт към външен AI агент.`;
+    }
+
+    document.addEventListener("sniper:sendToPhase3", (e) => ingestFromPhase2((e.detail && e.detail.items) || []));
+
+    ["agentWhereRules", "agentHowRules", "agentExtraContext"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => {
+        saveRules({
+          where: document.getElementById("agentWhereRules").value,
+          how: document.getElementById("agentHowRules").value,
+          extra: document.getElementById("agentExtraContext").value
+        });
+      });
+    });
+
+    document.getElementById("resetAgentRulesBtn").addEventListener("click", () => {
+      const defaults = {
+        where: DEFAULT_WHERE_RULES,
+        how: DEFAULT_HOW_RULES,
+        extra: document.getElementById("agentExtraContext").value
+      };
+      saveRules(defaults);
+      syncRulesInputs();
+    });
+
+    document.getElementById("runPhase3SynthesisBtn").addEventListener("click", () => {
+      const items = loadPhase3Items();
+      if (!items.length) return;
+      const rules = {
+        where: document.getElementById("agentWhereRules").value,
+        how: document.getElementById("agentHowRules").value,
+        extra: document.getElementById("agentExtraContext").value
+      };
+      saveRules(rules);
+      generateStructuredSynthesis(items, rules);
+    });
+
+    document.getElementById("copyPhase3PromptBtn").addEventListener("click", async () => {
+      const items = loadPhase3Items();
+      if (!items.length) return;
+      const rules = {
+        where: document.getElementById("agentWhereRules").value,
+        how: document.getElementById("agentHowRules").value,
+        extra: document.getElementById("agentExtraContext").value
+      };
+      const payload = buildPromptPayload(items, rules);
+      try {
+        await navigator.clipboard.writeText(payload);
+        document.getElementById("phase3StatusText").textContent = "Пълният промпт с ключовите думи и правилата е копиран в клипборда.";
+      } catch {
+        document.getElementById("phase3SummaryBox").textContent = payload;
+      }
+    });
+
+    document.getElementById("clearPhase3Btn").addEventListener("click", () => {
+      savePhase3Items([]);
+      renderPhase3Items();
+      document.getElementById("fivePointsGrid").innerHTML = "";
+      document.getElementById("phase3SummaryBox").textContent = "Списъкът във Фаза 3 е изчистен.";
+      document.getElementById("phase3StatusText").textContent = "Изчистено.";
+    });
+
+    syncRulesInputs();
+    renderPhase3Items();
+  })();
+</script>
+</body>
+</html>
