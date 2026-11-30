@@ -1285,7 +1285,7 @@
     renderPhase2();
   })();
 </script>
-<!-- ЧАСТ 4: ФАЗА 3 -->
+      <!-- ЧАСТ 4: ФАЗА 3 — АНАЛИЗ (EN) + ДНЕВНИК -->
 <style>
   .kw-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .kw-chip {
@@ -1310,8 +1310,9 @@
     border-radius: 10px;
     padding: 14px;
     white-space: pre-wrap;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     line-height: 1.55;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
   .five-points-grid {
     display: grid;
@@ -1331,56 +1332,95 @@
 <div class="card" id="phase3Card">
   <div class="phase-header">
     <div>
-      <span class="phase-tag">ФАЗА 3 • AI СИНТЕЗ, ЦЕЛЕНАСОЧЕНА ПРОВЕРКА И ПЛАН ЗА ИГРА</span>
-      <h2 style="margin-top: 6px; margin-bottom: 2px;">Ключови думи, правила за проверка и обобщение</h2>
+      <span class="phase-tag">ФАЗА 3 • AI АНАЛИЗ (EN) + ДНЕВНИК</span>
+      <h2 style="margin-top: 6px; margin-bottom: 2px;">Ключови думи, правила, обобщение (EN) и дневник</h2>
       <div class="muted">
-        Работи върху верифицираните числа от Фаза 2, ключовите думи на срещата и правилата къде/как да проверява агентът.
+        Търсенето и обобщението са на английски, за да няма изкривяване от превод. Дневникът пази срещите и резултатите локално.
       </div>
     </div>
     <div class="row">
-      <button type="button" class="sm" id="runPhase3SynthesisBtn">Генерирай AI обобщение</button>
-      <button type="button" class="secondary sm" id="copyPhase3PromptBtn">Копирай промпта за AI</button>
+      <button type="button" class="sm" id="runPhase3SynthesisBtn">Generate Summary (EN)</button>
+      <button type="button" class="secondary sm" id="copyPhase3PromptBtn">Copy AI Prompt (EN)</button>
       <button type="button" class="danger sm" id="clearPhase3Btn">Изчисти Фаза 3</button>
     </div>
   </div>
 
+  <!-- Правила за агента: WHERE и HOW -->
   <div class="api-item" style="margin-bottom: 14px;">
     <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
-      <strong>Правила за агента: КЪДЕ и КАК да проверява</strong>
+      <strong>Правила за агента: WHERE (къде) и HOW (как) да проверява</strong>
       <button type="button" class="secondary sm" id="resetAgentRulesBtn">Върни базовите правила</button>
     </div>
     <div class="grid-2">
       <div>
-        <label for="agentWhereRules">КЪДЕ да проверява (официални страници, новини, социални канали)</label>
+        <label for="agentWhereRules">WHERE to check (official sites, news, social channels — in English / league language)</label>
         <textarea id="agentWhereRules" rows="5"></textarea>
       </div>
       <div>
-        <label for="agentHowRules">КАК да проверява (факт vs шум, връзка с EV_low и σ, без промяна на сметките)</label>
+        <label for="agentHowRules">HOW to check (facts vs noise, EV_low &amp; σ linkage, no math overrides, output in English)</label>
         <textarea id="agentHowRules" rows="5"></textarea>
       </div>
     </div>
     <div style="margin-top: 10px;">
-      <label for="agentExtraContext">Допълнителен контекст / ръчни находки от новини, клубове или социални мрежи</label>
-      <textarea id="agentExtraContext" rows="2" placeholder="Постави тук конкретна новина, състав, контузия или сигнал, който агентът да отчете..."></textarea>
+      <label for="agentExtraContext">Допълнителни находки / бележки от новини, клубове или социални мрежи</label>
+      <textarea id="agentExtraContext" rows="2" placeholder="Paste verified injury/lineup/news notes here..."></textarea>
     </div>
   </div>
 
+  <!-- Подадени срещи и ключови думи -->
   <div>
-    <h3 style="margin-bottom: 6px;">Подадени срещи и извлечени ключови думи за проверка</h3>
+    <h3 style="margin-bottom: 6px;">Подадени срещи и ключови думи за търсене (EN)</h3>
     <div id="phase3ItemsContainer" class="muted">
-      Няма подадени срещи към Фаза 3. Избери среща/срещи след Фаза 2 и натисни „Към Фаза 3“.
+      Няма подадени срещи към Фаза 3. Избери мач след Фаза 2 и натисни „Към Фаза 3“.
     </div>
   </div>
 
+  <!-- Обобщение на английски по 5-те точки -->
   <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
-    <h3 style="margin-bottom: 4px;">Обобщение на агента (5-те аналитични точки)</h3>
-    <div class="muted" id="phase3StatusText">Готово за синтез.</div>
+    <h3 style="margin-bottom: 4px;">Agent Summary — 5 Analytical Points (English)</h3>
+    <div class="muted" id="phase3StatusText">Ready for synthesis (EN).</div>
 
     <div class="five-points-grid" id="fivePointsGrid"></div>
 
     <div style="margin-top: 12px;">
-      <label for="phase3SummaryBox">Пълен структуриран протокол / бележка за дневника</label>
-      <div class="summary-box" id="phase3SummaryBox">Все още няма генерирано обобщение. Подай среща и натисни „Генерирай AI обобщение“.</div>
+      <label for="phase3SummaryBox">Full English Protocol / Log Note</label>
+      <div class="summary-box" id="phase3SummaryBox">No summary generated yet. Send a match from Phase 2 and click "Generate Summary (EN)".</div>
+    </div>
+  </div>
+
+  <!-- Дневник на срещите и резултатите -->
+  <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);">
+    <div class="phase-header">
+      <div>
+        <h3 style="margin-bottom: 2px;">Дневник (Journal &amp; Results)</h3>
+        <div class="muted" id="journalStatsText">Entries: 0 | Net: 0.00 U (0.00 EUR) | ROI: 0.00%</div>
+      </div>
+      <div class="row">
+        <button type="button" class="sm" id="saveToJournalBtn">Запиши текущите в дневника</button>
+        <button type="button" class="danger sm" id="clearJournalBtn">Изчисти дневника</button>
+      </div>
+    </div>
+
+    <div class="queue-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 38px;">№</th>
+            <th>Date / Sport</th>
+            <th>Match &amp; Market</th>
+            <th>Odds / Stake / EV_low / PnL</th>
+            <th>Outcome</th>
+            <th style="width: 110px;">Действие</th>
+          </tr>
+        </thead>
+        <tbody id="journalTableBody">
+          <tr>
+            <td colspan="6" class="muted" style="text-align: center; padding: 14px;">
+              Няма записи в дневника. Натисни „Запиши текущите в дневника“, за да добавиш подадените във Фаза 3 срещи.
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </div>
@@ -1392,17 +1432,18 @@
 
     const F3_STORAGE_ITEMS = "sniper_phase3_items_v1";
     const F3_STORAGE_RULES = "sniper_phase3_rules_v1";
+    const JOURNAL_KEY = "sniper_journal_entries_v1";
 
     const DEFAULT_WHERE_RULES = [
-      "1. Твърдите данни и сметки от Фаза 2 (коефициент, Sharp ориентир, движение на линията, p_low, EV_low, σ и 1/4 Kelly).",
-      "2. Официални страници на съответните клубове, лиги и федерации (състави, травми, дисквалификации, регламент).",
-      "3. Профилни спортни новинарски сайтове и официални социални канали на отборите/играчите — само по ключовите думи на конкретната среща и пазара."
+      "1. Verified Phase 2 outputs: bookie odds, sharp no-vig line, line movement, p_low, EV_low, sigma, and 1/4 Kelly stake.",
+      "2. Official club, league, and federation pages in English or the competition's primary language (confirmed lineups, injuries, suspensions, rules).",
+      "3. Reputable sports outlets and official team/player social accounts — searched directly in English using the match keywords."
     ].join("\n");
 
     const DEFAULT_HOW_RULES = [
-      "1. Разделяй потвърдени факти (официални съобщения, потвърдени състави/травми, числа от Фаза 2) от слухове и емоционален шум в социалните мрежи.",
-      "2. Никога не променяй и не преизчислявай тайно математиката от Фаза 2; третирай EV_low, σ и 1/4 Kelly като база.",
-      "3. Съпостави открития контекст с движението на коефициента и чувствителността към σ, и дай конкретен съвет за начина на игра (пълен 1/4 Kelly, разделен вход, лимит на коефициент или пас)."
+      "1. Search and evaluate in English (and/or official league language) to avoid translation distortion; write the final summary and protocol in English.",
+      "2. Separate confirmed facts (official team news, injuries, lineups, Phase 2 figures) from rumors and social media noise.",
+      "3. Never alter or recalculate Phase 2 math; use EV_low, sigma, and 1/4 Kelly as fixed inputs and state a clear execution stance (full 1/4 Kelly, split entry, odds floor, or pass)."
     ].join("\n");
 
     function loadRules() {
@@ -1426,12 +1467,9 @@
 
     function syncRulesInputs() {
       const r = loadRules();
-      const whereEl = document.getElementById("agentWhereRules");
-      const howEl = document.getElementById("agentHowRules");
-      const extraEl = document.getElementById("agentExtraContext");
-      if (whereEl) whereEl.value = r.where;
-      if (howEl) howEl.value = r.how;
-      if (extraEl) extraEl.value = r.extra;
+      document.getElementById("agentWhereRules").value = r.where;
+      document.getElementById("agentHowRules").value = r.how;
+      document.getElementById("agentExtraContext").value = r.extra;
     }
 
     function extractKeywordsForMatch(item) {
@@ -1441,14 +1479,18 @@
         .filter(Boolean);
 
       return Array.from(new Set([
+        item.sport,
         item.sportLabel,
         item.league,
         ...rawTeams,
         item.match,
         item.market,
-        `K=${num(item.bookieOdds, 0).toFixed(2)}`,
-        `EV_low=${(num(item.evLow, 0) * 100).toFixed(2)}%`,
-        `sigma=${num(item.sigma, 0).toFixed(3)}`
+        "injury",
+        "lineup",
+        "team news",
+        `odds ${num(item.bookieOdds, 0).toFixed(2)}`,
+        `EV_low ${(num(item.evLow, 0) * 100).toFixed(2)}%`,
+        `sigma ${num(item.sigma, 0).toFixed(3)}`
       ].filter(Boolean)));
     }
 
@@ -1471,7 +1513,7 @@
         const enriched = {
           ...raw,
           keywords: extractKeywordsForMatch(raw),
-          addedToPhase3At: new Date().toLocaleTimeString("bg-BG")
+          addedToPhase3At: new Date().toLocaleTimeString("en-GB")
         };
         const idx = current.findIndex((x) => x.id === enriched.id);
         if (idx >= 0) current[idx] = enriched;
@@ -1486,7 +1528,7 @@
       const items = loadPhase3Items();
       const container = document.getElementById("phase3ItemsContainer");
       if (!items.length) {
-        container.innerHTML = `<div class="muted">Няма подадени срещи към Фаза 3. Избери среща след Фаза 2 и натисни „Към Фаза 3“.</div>`;
+        container.innerHTML = `<div class="muted">Няма подадени срещи към Фаза 3. Избери мач след Фаза 2 и натисни „Към Фаза 3“.</div>`;
         return;
       }
 
@@ -1504,14 +1546,14 @@
               <span class="muted"> • ${esc(item.sportLabel)} (${esc(item.league)})</span>
             </div>
             <span class="pill ${item.auditPassed ? "pill-ok" : "pill-bad"}">
-              ${item.auditPassed ? `ОДОБРЕН • ${num(item.stakeEur, 0).toFixed(2)} EUR (${num(item.stakeUnits, 0).toFixed(2)} U)` : "ОТКЛОНЕН ВЪВ ФАЗА 2"}
+              ${item.auditPassed ? `APPROVED • ${num(item.stakeEur, 0).toFixed(2)} EUR (${num(item.stakeUnits, 0).toFixed(2)} U)` : "REJECTED IN PHASE 2"}
             </span>
           </div>
           <div class="mini-note" style="margin-top: 4px;">
-            Пазар: <strong>${esc(item.market)}</strong> | Bookie: <strong>${num(item.bookieOdds, 0).toFixed(2)}</strong> | Sharp: ${num(item.sharpNoVigOdds, 0).toFixed(2)} | EV_low: <strong>${num(evPct, 0) >= 0 ? "+" : ""}${evPct}%</strong> | σ: ${num(item.sigma, 0).toFixed(3)}
+            Market: <strong>${esc(item.market)}</strong> | Bookie: <strong>${num(item.bookieOdds, 0).toFixed(2)}</strong> | Sharp: ${num(item.sharpNoVigOdds, 0).toFixed(2)} | EV_low: <strong>${num(evPct, 0) >= 0 ? "+" : ""}${evPct}%</strong> | σ: ${num(item.sigma, 0).toFixed(3)}
           </div>
-          ${item.note ? `<div class="mini-note">Бележка към срещата: ${esc(item.note)}</div>` : ""}
-          <div class="mini-note" style="margin-top: 6px;"><strong>Извлечени ключови думи за проверка:</strong></div>
+          ${item.note ? `<div class="mini-note">Note: ${esc(item.note)}</div>` : ""}
+          <div class="mini-note" style="margin-top: 6px;"><strong>Search keywords (EN):</strong></div>
           <div class="kw-list">
             ${kws.map((k) => `<span class="kw-chip">${esc(k)}</span>`).join("")}
           </div>
@@ -1524,81 +1566,79 @@
       const matchBlocks = items.map((item, i) => {
         const kws = (item.keywords || extractKeywordsForMatch(item)).join(" | ");
         return [
-          `#${i + 1} [${item.sportLabel} - ${item.league}] ${item.match}`,
-          `Пазар: ${item.market} | Коеф. Bookie: ${num(item.bookieOdds, 0).toFixed(2)} | Sharp no-vig: ${num(item.sharpNoVigOdds, 0).toFixed(2)} | Движение: ${item.movementText || "—"}`,
-          `Фаза 2: p_est=${(num(item.pEst, 0) * 100).toFixed(1)}%, σ=${num(item.sigma, 0).toFixed(3)}, p_low=${(num(item.pLow, 0) * 100).toFixed(1)}%, EV_low=${(num(item.evLow, 0) * 100).toFixed(2)}%, 1/4 Kelly=${num(item.stakeEur, 0).toFixed(2)} EUR (${num(item.stakeUnits, 0).toFixed(2)} U), Статус=${item.auditPassed ? "ОДОБРЕН" : "ОТКЛОНЕН"}`,
-          `Бележка към мача: ${item.note || "няма"}`,
-          `Ключови думи за проверка: ${kws}`
+          `#${i + 1} [${item.league}] ${item.match}`,
+          `Market: ${item.market} | Bookie Odds: ${num(item.bookieOdds, 0).toFixed(2)} | Sharp No-Vig: ${num(item.sharpNoVigOdds, 0).toFixed(2)} | Movement: ${item.movementText || "n/a"}`,
+          `Phase 2: p_est=${(num(item.pEst, 0) * 100).toFixed(1)}%, sigma=${num(item.sigma, 0).toFixed(3)}, p_low=${(num(item.pLow, 0) * 100).toFixed(1)}%, EV_low=${(num(item.evLow, 0) * 100).toFixed(2)}%, 1/4 Kelly=${num(item.stakeEur, 0).toFixed(2)} EUR (${num(item.stakeUnits, 0).toFixed(2)} U), Status=${item.auditPassed ? "APPROVED" : "REJECTED"}`,
+          `Match Note: ${item.note || "none"}`,
+          `Search Keywords (EN): ${kws}`
         ].join("\n");
       }).join("\n\n");
 
       return [
-        "СИСТЕМНА РОЛЯ: Безпристрастен аналитичен съветник във Фаза 3 на Sniper System.",
+        "ROLE: Objective betting & risk analyst in Phase 3 of Sniper System. Perform web/source checks and write the full output in English.",
         "",
-        "КЪДЕ ДА ПРОВЕРЯВАШ:",
+        "WHERE TO CHECK:",
         rules.where,
         "",
-        "КАК ДА ПРОВЕРЯВАШ:",
+        "HOW TO CHECK:",
         rules.how,
-        rules.extra ? `\nДОПЪЛНИТЕЛЕН КОНТЕКСТ / СИГНАЛИ:\n${rules.extra}` : "",
+        rules.extra ? `\nADDITIONAL CONTEXT / FINDINGS:\n${rules.extra}` : "",
         "",
-        "ПОДАДЕНИ СРЕЩИ ОТ ФАЗА 2:",
+        "PHASE 2 MATCHES:",
         matchBlocks,
         "",
-        "ЗАДАЧА: Изготви синтез по 5-те точки:",
-        "1. Скрити противоречия (статистика, коефициент, движение на линията, новини/бележки).",
-        "2. Сценарни рискове и чувствителност към σ.",
-        "3. Начин на игра / тактика на входа (пълен 1/4 Kelly, разделен вход, минимален коефициент или пас).",
-        "4. Приоритизиране при няколко срещи.",
-        "5. Кратък запис за дневника / ретроспекция."
+        "OUTPUT FORMAT (5 POINTS IN ENGLISH):",
+        "1. Hidden Contradictions (odds vs sharp line, line movement, stats, notes/news).",
+        "2. Scenario Risks & Sigma Sensitivity.",
+        "3. Execution / Entry Plan (full 1/4 Kelly, split stake, minimum acceptable odds, or pass).",
+        "4. Multi-Match Priority Ranking.",
+        "5. Journal Entry."
       ].filter(Boolean).join("\n");
     }
 
-    function generateStructuredSynthesis(items, rules) {
+    function generateEnglishSynthesis(items, rules) {
       const sorted = [...items].sort((a, b) => num(b.evLow, 0) - num(a.evLow, 0));
       const topMatch = sorted[0];
 
-      const p1Contradictions = items.map((it) => {
-        const notes = [];
-        if (!it.beatsSharp) notes.push("коефициентът не надвишава Sharp no-vig ориентира");
-        if (String(it.movementText || "").includes("надолу")) notes.push("линията се движи надолу — нулева/внимателна проверка за причина");
-        if (it.note) notes.push(`има бележка: "${it.note}"`);
-        if (!notes.length) notes.push("няма явно противоречие между числата от Фаза 2 и движението на линията");
-        return `• ${it.match} (${it.market}): ${notes.join("; ")}.`;
+      const p1 = items.map((it) => {
+        const flags = [];
+        if (!it.beatsSharp) flags.push("bookie odds do not beat sharp no-vig");
+        if (String(it.movementText || "").includes("надолу")) flags.push("line moved downward — check driver before entry");
+        if (it.note) flags.push(`note attached: "${it.note}"`);
+        if (!flags.length) flags.push("no direct contradiction between Phase 2 math and market movement");
+        return `- ${it.match} (${it.market}): ${flags.join("; ")}.`;
       }).join("\n");
 
-      const p2ScenarioRisks = items.map((it) => {
+      const p2 = items.map((it) => {
         const evPct = (num(it.evLow, 0) * 100).toFixed(2);
-        return `• ${it.match}: при σ=${num(it.sigma, 0).toFixed(3)} и EV_low=${evPct}%, спад на реалната вероятност с 2–3% или ранен/нестандартен развой на срещата (състави, темпо, отсъствия) директно свива ръба.`;
+        return `- ${it.match}: sigma=${num(it.sigma, 0).toFixed(3)}, EV_low=${evPct}%. Unconfirmed lineups, key absences, or pace/game-script shifts can erode the margin quickly.`;
       }).join("\n");
 
-      const p3Execution = items.map((it) => {
+      const p3 = items.map((it) => {
         if (!it.auditPassed) {
-          return `• ${it.match}: ПАС / БЕЗ ЗАЛОГ — не преминава критериите на Фаза 2 (${(it.auditReasons || []).join(", ")}).`;
+          return `- ${it.match}: PASS / NO BET — failed Phase 2 checks (${(it.auditReasons || []).join(", ")}).`;
         }
         const eur = num(it.stakeEur, 0).toFixed(2);
         const units = num(it.stakeUnits, 0).toFixed(2);
-        const minAcceptOdds = Math.max(1.05, num(it.bookieOdds, 1.7) * 0.97).toFixed(2);
-        return `• ${it.match}: базов размер 1/4 Kelly = ${eur} EUR (${units} U). При потвърдени новини/състави — влизане наведнъж или 50%/50%; не играй под ~${minAcceptOdds} коеф.`;
+        const floorOdds = Math.max(1.05, num(it.bookieOdds, 1.7) * 0.97).toFixed(2);
+        return `- ${it.match}: target 1/4 Kelly = ${eur} EUR (${units} U). Enter full or 50/50 after confirming official lineup/injury news; avoid taking below ~${floorOdds}.`;
       }).join("\n");
 
-      const p4Priority = sorted.map((it, idx) => {
+      const p4 = sorted.map((it, idx) => {
         const evPct = (num(it.evLow, 0) * 100).toFixed(2);
-        return `${idx + 1}. ${it.match} [${it.sportLabel}] — EV_low ${num(evPct, 0) >= 0 ? "+" : ""}${evPct}%, статус ${it.auditPassed ? "ОДОБРЕН" : "ОТКЛОНЕН"}.`;
+        return `${idx + 1}. ${it.match} [${it.league}] — EV_low ${num(evPct, 0) >= 0 ? "+" : ""}${evPct}%, ${it.auditPassed ? "APPROVED" : "REJECTED"}.`;
       }).join("\n");
 
-      const p5Journal = items.map((it) => {
-        return `[${new Date().toLocaleDateString("bg-BG")}] ${it.match} | ${it.market} @ ${num(it.bookieOdds, 0).toFixed(2)} | Залог: ${num(itemStakeEur(it), 0).toFixed(2)} EUR (${num(it.stakeUnits, 0).toFixed(2)} U) | EV_low: ${(num(it.evLow, 0) * 100).toFixed(2)}% | Фокус: ${it.note || "сверка на състави и темпо"}.`;
+      const p5 = items.map((it) => {
+        return `[${new Date().toISOString().slice(0, 10)}] ${it.match} | ${it.market} @ ${num(it.bookieOdds, 0).toFixed(2)} | Stake: ${num(it.stakeEur, 0).toFixed(2)} EUR (${num(it.stakeUnits, 0).toFixed(2)} U) | EV_low: ${(num(it.evLow, 0) * 100).toFixed(2)}% | Note: ${it.note || "verify lineup & news"}.`;
       }).join("\n");
-
-      function itemStakeEur(it) { return num(it.stakeEur, 0); }
 
       const cardsData = [
-        { title: "1. Скрити противоречия", body: p1Contradictions },
-        { title: "2. Сценарни рискове и σ", body: p2ScenarioRisks },
-        { title: "3. Начин на игра (1/4 Kelly)", body: p3Execution },
-        { title: "4. Приоритет между срещите", body: p4Priority },
-        { title: "5. Бележка за дневника", body: p5Journal }
+        { title: "1. Hidden Contradictions", body: p1 },
+        { title: "2. Scenario Risks & Sigma", body: p2 },
+        { title: "3. Execution Plan (1/4 Kelly)", body: p3 },
+        { title: "4. Priority Ranking", body: p4 },
+        { title: "5. Journal Entry", body: p5 }
       ];
 
       const grid = document.getElementById("fivePointsGrid");
@@ -1611,28 +1651,111 @@
       });
 
       const fullText = [
-        `ФОКУС / ВОДЕЩА СРЕЩА: ${topMatch ? `${topMatch.match} (${topMatch.market})` : "—"}`,
-        rules.extra ? `ОТЧЕТЕН ДОПЪЛНИТЕЛЕН КОНТЕКСТ: ${rules.extra}` : "",
+        `TOP FOCUS: ${topMatch ? `${topMatch.match} (${topMatch.market})` : "none"}`,
+        rules.extra ? `EXTRA CONTEXT: ${rules.extra}` : "",
         "",
-        "--- 1. СКРИТИ ПРОТИВОРЕЧИЯ ---",
-        p1Contradictions,
+        "--- 1. HIDDEN CONTRADICTIONS ---",
+        p1,
         "",
-        "--- 2. СЦЕНАРНИ РИСКОВЕ И ЧУВСТВИТЕЛНОСТ КЪМ σ ---",
-        p2ScenarioRisks,
+        "--- 2. SCENARIO RISKS & SIGMA SENSITIVITY ---",
+        p2,
         "",
-        "--- 3. НАЧИН НА ИГРА И ТАКТИКА НА ВХОДА ---",
-        p3Execution,
+        "--- 3. EXECUTION / ENTRY PLAN ---",
+        p3,
         "",
-        "--- 4. ПРИОРИТИЗИРАНЕ ---",
-        p4Priority,
+        "--- 4. PRIORITY RANKING ---",
+        p4,
         "",
-        "--- 5. ЗАПИС ЗА ДНЕВНИКА ---",
-        p5Journal
+        "--- 5. JOURNAL ENTRY ---",
+        p5
       ].filter(Boolean).join("\n");
 
       document.getElementById("phase3SummaryBox").textContent = fullText;
       document.getElementById("phase3StatusText").textContent =
-        `Обобщението е генерирано за ${items.length} среща/срещи (${new Date().toLocaleTimeString("bg-BG")}). При нужда можеш да копираш пълния промпт към външен AI агент.`;
+        `English synthesis generated for ${items.length} match(es) at ${new Date().toLocaleTimeString("en-GB")}.`;
+    }
+
+    // Дневник (Journal)
+    function loadJournal() {
+      try {
+        const raw = localStorage.getItem(JOURNAL_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+
+    function saveJournal(entries) {
+      localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+    }
+
+    function calcEntryPnl(entry) {
+      const odds = Math.max(1.01, num(entry.bookieOdds, 1.7));
+      const eur = num(entry.stakeEur, 0);
+      const units = num(entry.stakeUnits, 0);
+      if (entry.outcome === "win") return { pnlEur: eur * (odds - 1), pnlUnits: units * (odds - 1) };
+      if (entry.outcome === "loss") return { pnlEur: -eur, pnlUnits: -units };
+      return { pnlEur: 0, pnlUnits: 0 };
+    }
+
+    function renderJournal() {
+      const entries = loadJournal();
+      const tbody = document.getElementById("journalTableBody");
+      const statsEl = document.getElementById("journalStatsText");
+
+      let totalStakeEur = 0;
+      let totalPnlEur = 0;
+      let totalPnlUnits = 0;
+
+      entries.forEach((e) => {
+        totalStakeEur += num(e.stakeEur, 0);
+        const pnl = calcEntryPnl(e);
+        totalPnlEur += pnl.pnlEur;
+        totalPnlUnits += pnl.pnlUnits;
+      });
+
+      const roi = totalStakeEur > 0 ? (totalPnlEur / totalStakeEur) * 100 : 0;
+      statsEl.textContent =
+        `Entries: ${entries.length} | Net: ${totalPnlUnits >= 0 ? "+" : ""}${totalPnlUnits.toFixed(2)} U (${totalPnlEur >= 0 ? "+" : ""}${totalPnlEur.toFixed(2)} EUR) | ROI: ${roi >= 0 ? "+" : ""}${roi.toFixed(2)}%`;
+
+      if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align: center; padding: 14px;">Няма записи в дневника. Натисни „Запиши текущите в дневника“, за да добавиш подадените във Фаза 3 срещи.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      entries.forEach((e, idx) => {
+        const pnl = calcEntryPnl(e);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>
+            <strong>${esc(e.dateStr || "")}</strong>
+            <div class="mini-note">${esc(e.sportLabel || "")} • ${esc(e.league || "")}</div>
+          </td>
+          <td>
+            <strong>${esc(e.match || "")}</strong>
+            <div class="mini-note">Market: ${esc(e.market || "")}</div>
+            ${e.note ? `<div class="mini-note">Note: ${esc(e.note)}</div>` : ""}
+          </td>
+          <td>
+            <div>@${num(e.bookieOdds, 0).toFixed(2)} | <strong>${num(e.stakeEur, 0).toFixed(2)} EUR</strong> (${num(e.stakeUnits, 0).toFixed(2)} U)</div>
+            <div class="mini-note">EV_low: ${(num(e.evLow, 0) * 100).toFixed(2)}%</div>
+            <div class="mini-note">PnL: <strong>${pnl.pnlUnits >= 0 ? "+" : ""}${pnl.pnlUnits.toFixed(2)} U (${pnl.pnlEur >= 0 ? "+" : ""}${pnl.pnlEur.toFixed(2)} EUR)</strong></div>
+          </td>
+          <td>
+            <select data-journal-outcome="${esc(e.id)}">
+              <option value="pending" ${e.outcome === "pending" ? "selected" : ""}>Pending</option>
+              <option value="win" ${e.outcome === "win" ? "selected" : ""}>Win</option>
+              <option value="loss" ${e.outcome === "loss" ? "selected" : ""}>Loss</option>
+              <option value="void" ${e.outcome === "void" ? "selected" : ""}>Void</option>
+            </select>
+          </td>
+          <td>
+            <button type="button" class="danger sm" data-journal-remove="${esc(e.id)}">Изтрий</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
     }
 
     document.addEventListener("sniper:sendToPhase3", (e) => ingestFromPhase2((e.detail && e.detail.items) || []));
@@ -1648,11 +1771,7 @@
     });
 
     document.getElementById("resetAgentRulesBtn").addEventListener("click", () => {
-      const defaults = {
-        where: DEFAULT_WHERE_RULES,
-        how: DEFAULT_HOW_RULES,
-        extra: document.getElementById("agentExtraContext").value
-      };
+      const defaults = { where: DEFAULT_WHERE_RULES, how: DEFAULT_HOW_RULES, extra: document.getElementById("agentExtraContext").value };
       saveRules(defaults);
       syncRulesInputs();
     });
@@ -1666,7 +1785,7 @@
         extra: document.getElementById("agentExtraContext").value
       };
       saveRules(rules);
-      generateStructuredSynthesis(items, rules);
+      generateEnglishSynthesis(items, rules);
     });
 
     document.getElementById("copyPhase3PromptBtn").addEventListener("click", async () => {
@@ -1680,7 +1799,7 @@
       const payload = buildPromptPayload(items, rules);
       try {
         await navigator.clipboard.writeText(payload);
-        document.getElementById("phase3StatusText").textContent = "Пълният промпт с ключовите думи и правилата е копиран в клипборда.";
+        document.getElementById("phase3StatusText").textContent = "English AI prompt copied to clipboard.";
       } catch {
         document.getElementById("phase3SummaryBox").textContent = payload;
       }
@@ -1690,13 +1809,63 @@
       savePhase3Items([]);
       renderPhase3Items();
       document.getElementById("fivePointsGrid").innerHTML = "";
-      document.getElementById("phase3SummaryBox").textContent = "Списъкът във Фаза 3 е изчистен.";
-      document.getElementById("phase3StatusText").textContent = "Изчистено.";
+      document.getElementById("phase3SummaryBox").textContent = "Phase 3 queue cleared.";
+      document.getElementById("phase3StatusText").textContent = "Cleared.";
+    });
+
+    document.getElementById("saveToJournalBtn").addEventListener("click", () => {
+      const p3Items = loadPhase3Items();
+      if (!p3Items.length) return;
+      const journal = loadJournal();
+      const dateStr = new Date().toISOString().slice(0, 10);
+
+      p3Items.forEach((it) => {
+        journal.unshift({
+          id: `j_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          dateStr,
+          sportLabel: it.sportLabel || "",
+          league: it.league || "",
+          match: it.match || "",
+          market: it.market || "",
+          bookieOdds: num(it.bookieOdds, 1.7),
+          stakeEur: num(it.stakeEur, 0),
+          stakeUnits: num(it.stakeUnits, 0),
+          evLow: num(it.evLow, 0),
+          note: it.note || "",
+          outcome: "pending"
+        });
+      });
+
+      saveJournal(journal);
+      renderJournal();
+    });
+
+    document.getElementById("journalTableBody").addEventListener("change", (e) => {
+      const sel = e.target.closest("select[data-journal-outcome]");
+      if (!sel) return;
+      const journal = loadJournal();
+      const idx = journal.findIndex((x) => x.id === sel.dataset.journalOutcome);
+      if (idx >= 0) {
+        journal[idx].outcome = sel.value;
+        saveJournal(journal);
+        renderJournal();
+      }
+    });
+
+    document.getElementById("journalTableBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-journal-remove]");
+      if (!btn) return;
+      saveJournal(loadJournal().filter((x) => x.id !== btn.dataset.journalRemove));
+      renderJournal();
+    });
+
+    document.getElementById("clearJournalBtn").addEventListener("click", () => {
+      saveJournal([]);
+      renderJournal();
     });
 
     syncRulesInputs();
     renderPhase3Items();
+    renderJournal();
   })();
 </script>
-</body>
-</html>
