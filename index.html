@@ -296,7 +296,6 @@
         el.proxyUrl.value = state.cfg.proxyUrl;
         el.oddsTtl.value = state.cfg.cache.oddsMinutes;
         el.statsTtl.value = state.cfg.cache.statsHours;
-        // Keep inputs clear after save so raw keys are not left visible in fields
         el.keyOdds.value = "";
         el.keyStats.value = "";
         el.badgeOdds.textContent = maskKeyBadge(state.cfg.apiKeys.odds, "Odds API Key");
@@ -419,9 +418,8 @@
   </script>
 </div>
 <!-- =====================================================================
-     BETTING SNIPER v2 — PART 2: INPUT SCANNER (CONCRETE SOURCES & URLS,
-     ALL TARGET LEAGUES + EURO CUPS + NHL/EURO HOCKEY, 96H BLOCK, CACHE)
-     Self-contained vertical button-driven UI + multi-sport scanner engine
+     BETTING SNIPER v2 — PART 2: INPUT SCANNER (FIXED ODDS API KEYS +
+     SECONDARY FIXTURE SOURCES, 96H BLOCK, CACHE & TIER ROUTING)
      ===================================================================== -->
 <div id="bs2-part2-root" class="bs2-p2-wrap">
   <style>
@@ -482,6 +480,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .bs2-p2-btn:hover {
       border-color: #3b82f6;
@@ -506,6 +505,7 @@
       background: #0f172a;
       border: 1px solid var(--border);
       color: var(--muted);
+      flex-shrink: 0;
     }
     .bs2-p2-badge.a {
       color: #4ade80;
@@ -527,7 +527,8 @@
     .bs2-p2-match-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
       gap: 8px;
       font-size: 14px;
       font-weight: 700;
@@ -535,6 +536,7 @@
     .bs2-p2-meta {
       font-size: 12px;
       color: var(--muted);
+      word-break: break-word;
     }
     .bs2-p2-warn {
       font-size: 12px;
@@ -554,6 +556,7 @@
       white-space: pre-line;
       max-height: 320px;
       overflow-y: auto;
+      word-break: break-word;
     }
     .bs2-p2-hidden {
       display: none !important;
@@ -563,9 +566,9 @@
   <div class="bs2-p2-stack">
     <div class="bs2-p2-card">
       <h2 class="bs2-p2-title">Betting Sniper v2 — Part 2: Multi-Sport Input Scanner</h2>
-      <p class="bs2-p2-sub">Uses concrete endpoints &amp; URLs per sport/league across a 96h window via Supabase proxy. Routes only Level A and Level B.</p>
+      <p class="bs2-p2-sub">Primary odds/fixtures via The Odds API + secondary fixture/stats sources across a 96h window via proxy. Routes only Level A and Level B.</p>
 
-      <button type="button" id="p2-btn-scan" class="bs2-p2-btn primary">Scan Concrete Sources &amp; Leagues (96h)</button>
+      <button type="button" id="p2-btn-scan" class="bs2-p2-btn primary">Scan Primary + Secondary Sources (96h)</button>
       <button type="button" id="p2-btn-sim-weekday" class="bs2-p2-btn">
         <span>Simulate Weekday Pool (~300 Fixtures)</span>
         <span>300~</span>
@@ -584,7 +587,7 @@
         <span id="p2-cnt-b" class="bs2-p2-badge b">0</span>
       </button>
       <button type="button" class="bs2-p2-btn" data-p2-view="sports">
-        <span>Concrete Sources, Leagues &amp; Endpoints</span>
+        <span>Primary &amp; Secondary Sources</span>
         <span>URLS</span>
       </button>
       <button type="button" class="bs2-p2-btn" data-p2-view="log">
@@ -604,13 +607,13 @@
     </div>
 
     <div id="p2-sec-sports" class="bs2-p2-card bs2-p2-hidden">
-      <h3 class="bs2-p2-title">Configured Leagues &amp; Concrete Source URLs</h3>
+      <h3 class="bs2-p2-title">Configured Leagues, Primary Odds &amp; Secondary Sources</h3>
       <div id="p2-sport-map" class="bs2-p2-status"></div>
     </div>
 
     <div id="p2-sec-log" class="bs2-p2-card bs2-p2-hidden">
       <h3 class="bs2-p2-title">Scanner Log</h3>
-      <div id="p2-log" class="bs2-p2-status">Idle. Ready to scan concrete sport endpoints.</div>
+      <div id="p2-log" class="bs2-p2-status">Idle. Ready to scan primary and secondary sport sources.</div>
     </div>
 
     <div class="bs2-p2-card">
@@ -624,7 +627,6 @@
       const CACHE_KEY = "bs2_cache_v2";
       const DEFAULT_PROXY = "https://gvqphrpdeutrnofcrngn.supabase.co/functions/v1/proxy";
 
-      // Concrete leagues, Odds API keys, and concrete URLs per sport
       const SPORT_CONFIG = {
         football: {
           label: "Football",
@@ -660,16 +662,15 @@
             "soccer_portugal_primeira_liga", "soccer_turkey_super_lig",
             "soccer_uefa_champs_league", "soccer_uefa_europa_league", "soccer_uefa_europa_conference_league"
           ],
-          concreteUrls: [
-            { name: "Football-Data E0 (PL CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/E0.csv", type: "csv" },
-            { name: "Football-Data E1 (Champ CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/E1.csv", type: "csv" },
-            { name: "Football-Data SP1 (La Liga CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/SP1.csv", type: "csv" },
-            { name: "Football-Data I1 (Serie A CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/I1.csv", type: "csv" },
-            { name: "Football-Data D1 (Bundesliga CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/D1.csv", type: "csv" },
-            { name: "Football-Data F1 (Ligue 1 CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/F1.csv", type: "csv" },
-            { name: "TheStatsDontLie", url: "https://www.thestatsdontlie.com/", type: "html" },
-            { name: "FBref", url: "https://fbref.com/en/", type: "html" },
-            { name: "Understat", url: "https://understat.com/", type: "html" }
+          secondaryFixtureFeeds: [
+            { name: "Football-Data E0 CSV", url: "https://www.football-data.co.uk/mmz4281/2627/E0.csv", kind: "csv" },
+            { name: "Football-Data E1 CSV", url: "https://www.football-data.co.uk/mmz4281/2627/E1.csv", kind: "csv" },
+            { name: "Football-Data SP1 CSV", url: "https://www.football-data.co.uk/mmz4281/2627/SP1.csv", kind: "csv" },
+            { name: "Football-Data I1 CSV", url: "https://www.football-data.co.uk/mmz4281/2627/I1.csv", kind: "csv" },
+            { name: "Football-Data D1 CSV", url: "https://www.football-data.co.uk/mmz4281/2627/D1.csv", kind: "csv" },
+            { name: "Football-Data F1 CSV", url: "https://www.football-data.co.uk/mmz4281/2627/F1.csv", kind: "csv" },
+            { name: "TheStatsDontLie", url: "https://www.thestatsdontlie.com/", kind: "html" },
+            { name: "Understat", url: "https://understat.com/", kind: "html" }
           ],
           markets: ["Asian Handicap -0.5", "Over 2.5 Goals", "Corners Over 9.5", "Cards Over 3.5"]
         },
@@ -685,9 +686,9 @@
             "basketball_spain_acb", "basketball_italy_lega_a",
             "basketball_france_lnb", "basketball_greece_heba_a1", "basketball_turkey_tbsl"
           ],
-          concreteUrls: [
-            { name: "EuroLeague Official", url: "https://www.euroleaguebasketball.net/", type: "html" },
-            { name: "Basketball-Reference NBA", url: "https://www.basketball-reference.com/leagues/", type: "html" }
+          secondaryFixtureFeeds: [
+            { name: "EuroLeague Official", url: "https://www.euroleaguebasketball.net/", kind: "html" },
+            { name: "Basketball-Reference", url: "https://www.basketball-reference.com/leagues/", kind: "html" }
           ],
           markets: ["Spread -4.5", "Total Points Over 224.5", "Moneyline"]
         },
@@ -698,14 +699,15 @@
             "Finland Liiga", "Czech Extraliga", "Switzerland National League", "Germany DEL"
           ],
           oddsSportKeys: [
-            "icehockey_nhl", "icehockey_sweden_shl",
-            "icehockey_sweden_hockeyallsvenskan", "icehockey_finland_liiga"
+            "icehockey_nhl",
+            "icehockey_sweden_hockey_league",
+            "icehockey_sweden_allsvenskan",
+            "icehockey_liiga"
           ],
-          concreteUrls: [
-            { name: "NHL Standings API", url: "https://api-web.nhle.com/v1/standings/now", type: "json" },
-            { name: "NHL Schedule API", url: "https://api-web.nhle.com/v1/schedule/now", type: "json" },
-            { name: "EliteProspects", url: "https://www.eliteprospects.com/", type: "html" },
-            { name: "SHL Official", url: "https://www.shl.se/", type: "html" }
+          secondaryFixtureFeeds: [
+            { name: "NHL Schedule API (Secondary Fixtures)", url: "https://api-web.nhle.com/v1/schedule/now", kind: "nhl_schedule" },
+            { name: "NHL Standings API", url: "https://api-web.nhle.com/v1/standings/now", kind: "json" },
+            { name: "SHL Official", url: "https://www.shl.se/", kind: "html" }
           ],
           markets: ["Total Goals Over 5.5", "Moneyline", "Puck Line -1.5"]
         }
@@ -750,8 +752,12 @@
       function logMsg(msg) {
         const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
         state.logs.unshift(line);
-        if (state.logs.length > 150) state.logs.pop();
+        if (state.logs.length > 160) state.logs.pop();
         el.logBox.textContent = state.logs.join("\n");
+      }
+
+      function redactUrlForLog(rawUrl) {
+        return String(rawUrl || "").replace(/apiKey=[^&]+/gi, "apiKey=HIDDEN");
       }
 
       function getConfig() {
@@ -777,8 +783,9 @@
         const blocks = state.activeSports.map((spKey) => {
           const prof = SPORT_CONFIG[spKey];
           if (!prof) return "";
-          const urlList = prof.concreteUrls.map((u) => `  - ${u.name}: ${u.url}`).join("\n");
-          return `[${prof.label.toUpperCase()}]\nLeagues (${prof.leagues.length}): ${prof.leagues.join(", ")}\nConcrete URLs:\n${urlList}`;
+          const keysStr = prof.oddsSportKeys.join(", ");
+          const secStr = prof.secondaryFixtureFeeds.map((u) => `  - ${u.name}: ${u.url}`).join("\n");
+          return `[${prof.label.toUpperCase()}]\nOdds API keys: ${keysStr}\nSecondary sources:\n${secStr}`;
         });
         el.sportMap.textContent = blocks.join("\n\n");
       }
@@ -821,11 +828,12 @@
       }
 
       async function fetchViaProxy(proxyUrl, targetUrl, ttlMs, label) {
+        const safeUrl = redactUrlForLog(targetUrl);
         const cache = loadCache();
         const entry = cache[targetUrl];
         const now = Date.now();
         if (entry && now - entry.savedAt < ttlMs) {
-          logMsg(`CACHE HIT -> ${label} (${targetUrl})`);
+          logMsg(`CACHE HIT -> ${label} (${safeUrl})`);
           return entry.data;
         }
         const endpoint = `${proxyUrl}?url=${encodeURIComponent(targetUrl)}`;
@@ -842,7 +850,7 @@
           return text;
         } catch (err) {
           clearTimeout(timer);
-          logMsg(`FAIL -> ${label} (${targetUrl}): ${err.message || err}`);
+          logMsg(`FAIL -> ${label} (${safeUrl}): ${err.message || err}`);
           return null;
         }
       }
@@ -892,6 +900,40 @@
         });
 
         registry.set(key, existing);
+      }
+
+      function parseNhlScheduleIntoRegistry(registry, rawJson, now, maxTs) {
+        let added = 0;
+        try {
+          const data = JSON.parse(rawJson);
+          const gameWeeks = Array.isArray(data.gameWeek) ? data.gameWeek : [];
+          for (const day of gameWeeks) {
+            for (const g of day.games || []) {
+              const kt = Date.parse(g.startTimeUTC || "");
+              if (!kt || kt <= now || kt > maxTs) continue;
+              const home = g.homeTeam?.placeName?.default
+                ? `${g.homeTeam.placeName.default} ${g.homeTeam.commonName?.default || ""}`.trim()
+                : g.homeTeam?.abbrev || "NHL Home";
+              const away = g.awayTeam?.placeName?.default
+                ? `${g.awayTeam.placeName.default} ${g.awayTeam.commonName?.default || ""}`.trim()
+                : g.awayTeam?.abbrev || "NHL Away";
+              mergeMatch(registry, {
+                sport: "hockey",
+                league: "NHL",
+                homeTeam: home,
+                awayTeam: away,
+                kickoffIso: g.startTimeUTC,
+                market: "Moneyline",
+                odds: 1.9,
+                pointsPassed: 7,
+                sourceName: "NHL Schedule API",
+                stats: { form20: "NHL-API", h2h: "NHL-API", lineups: "Pre-Game" }
+              });
+              added++;
+            }
+          }
+        } catch (_) {}
+        return added;
       }
 
       function routeRegistry(registry, totalPoolCount) {
@@ -986,7 +1028,7 @@
             market,
             odds,
             pointsPassed: isLevelA ? 9 : isLevelB ? 7 : 3,
-            sourceName: prof.concreteUrls[0].name,
+            sourceName: prof.secondaryFixtureFeeds[0].name,
             stats
           });
           created++;
@@ -1003,15 +1045,15 @@
         const registry = new Map();
         const now = Date.now();
         const maxTs = now + 96 * 3600 * 1000;
-        let fetchedLiveCount = 0;
+        let realFixturesCount = 0;
 
         for (const spKey of state.activeSports) {
           const prof = SPORT_CONFIG[spKey];
 
-          // 1. Concrete Odds API endpoints for target leagues
+          // 1. Primary source: The Odds API (using h2h to conserve API credits)
           if (oddsKey) {
             for (const sportSlug of prof.oddsSportKeys) {
-              const targetUrl = `https://api.the-odds-api.com/v4/sports/${encodeURIComponent(sportSlug)}/odds/?apiKey=${encodeURIComponent(oddsKey)}&regions=eu&markets=h2h,totals&oddsFormat=decimal`;
+              const targetUrl = `https://api.the-odds-api.com/v4/sports/${encodeURIComponent(sportSlug)}/odds/?apiKey=${encodeURIComponent(oddsKey)}&regions=eu&markets=h2h&oddsFormat=decimal`;
               const rawJson = await fetchViaProxy(proxyUrl, targetUrl, oddsTtlMs, `${spKey}:${sportSlug}`);
               if (!rawJson) continue;
               try {
@@ -1027,13 +1069,13 @@
                       homeTeam: g.home_team,
                       awayTeam: g.away_team,
                       kickoffIso: g.commence_time,
-                      market: g.bookmakers?.[0]?.markets?.[0]?.key || "h2h",
+                      market: "h2h",
                       odds: price,
                       pointsPassed: 7,
                       sourceName: "The Odds API",
                       stats: { form20: "API-LIVE", h2h: "API-LIVE", lineups: "Pending" }
                     });
-                    fetchedLiveCount++;
+                    realFixturesCount++;
                   }
                 }
               } catch (_) {
@@ -1042,25 +1084,28 @@
             }
           }
 
-          // 2. Concrete URLs per sport (CSV / API / stats sites)
-          for (const src of prof.concreteUrls) {
-            await fetchViaProxy(proxyUrl, src.url, statsTtlMs, src.name);
+          // 2. Secondary fixture & stats sources per sport
+          for (const src of prof.secondaryFixtureFeeds) {
+            const payload = await fetchViaProxy(proxyUrl, src.url, statsTtlMs, src.name);
+            if (payload && src.kind === "nhl_schedule") {
+              realFixturesCount += parseNhlScheduleIntoRegistry(registry, payload, now, maxTs);
+            }
           }
 
-          // 3. Any extra user-added sources in Part 1
+          // 3. Extra user-added sources from Part 1
           for (const userSrc of (cfg.sources || []).filter((s) => s.enabled)) {
             await fetchViaProxy(proxyUrl, userSrc.url, statsTtlMs, userSrc.name);
           }
         }
 
-        if (fetchedLiveCount === 0) {
-          logMsg("No live Odds API events returned yet; generating realistic 96h multi-sport test pool (300).");
+        if (realFixturesCount === 0) {
+          logMsg("No live upcoming fixtures in 96h window from Odds API/secondary feeds; generating test pool (300).");
           const count = generateSportPool(registry, 300);
           routeRegistry(registry, count);
           return;
         }
 
-        routeRegistry(registry, fetchedLiveCount);
+        routeRegistry(registry, realFixturesCount);
       }
 
       const views = {
@@ -1190,6 +1235,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .bs2-p3-btn:hover {
       border-color: #3b82f6;
@@ -1214,6 +1260,7 @@
       background: #0f172a;
       border: 1px solid var(--border);
       color: var(--muted);
+      flex-shrink: 0;
     }
     .bs2-p3-badge.a {
       color: #4ade80;
@@ -1235,7 +1282,8 @@
     .bs2-p3-item-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
       gap: 8px;
       font-size: 14px;
       font-weight: 700;
@@ -1243,6 +1291,7 @@
     .bs2-p3-meta {
       font-size: 12px;
       color: var(--muted);
+      word-break: break-word;
     }
     .bs2-p3-warn {
       font-size: 12px;
@@ -1260,6 +1309,7 @@
       border: 1px solid var(--border);
       color: #e2e8f0;
       white-space: pre-line;
+      word-break: break-word;
     }
     .bs2-p3-hidden {
       display: none !important;
@@ -1352,7 +1402,6 @@
         return { minH: 0, maxH: 96 };
       }
 
-      // Evaluates 11 deterministic gates on a MatchDTO
       function evaluateElevenGates(m, opts) {
         const now = Date.now();
         const kickoffMs = Date.parse(m.kickoffIso || "") || now + 4 * 3600 * 1000;
@@ -1364,27 +1413,16 @@
         ).length;
 
         const gates = [
-          // 1. Supported sport
           SUPPORTED_SPORTS.has(String(m.sport || "").toLowerCase()),
-          // 2. Valid teams & league
           Boolean(m.homeTeam && m.awayTeam && m.league),
-          // 3. Time window check
           hoursAhead >= opts.minH && hoursAhead <= opts.maxH,
-          // 4. Valid market
           Boolean(m.market),
-          // 5. Minimum odds
           odds >= opts.minOdds,
-          // 6. Maximum odds
           odds <= opts.maxOdds,
-          // 7. Data tier is LEVEL_A or LEVEL_B
           m.tier === "LEVEL_A" || m.tier === "LEVEL_B",
-          // 8. Minimum statistical coverage
           statCount >= 5,
-          // 9. Form or H2H presence
           Boolean(stats.form20 || stats.h2h),
-          // 10. Source attribution present
           Array.isArray(m.sourcesUsed) && m.sourcesUsed.length > 0,
-          // 11. Not past kickoff
           hoursAhead > -0.25
         ];
 
@@ -1612,6 +1650,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .bs2-p4-btn:hover {
       border-color: #3b82f6;
@@ -1636,6 +1675,7 @@
       background: #0f172a;
       border: 1px solid var(--border);
       color: var(--muted);
+      flex-shrink: 0;
     }
     .bs2-p4-badge.ok {
       color: #4ade80;
@@ -1657,7 +1697,8 @@
     .bs2-p4-item-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
       gap: 8px;
       font-size: 14px;
       font-weight: 700;
@@ -1665,6 +1706,7 @@
     .bs2-p4-meta {
       font-size: 12px;
       color: var(--muted);
+      word-break: break-word;
     }
     .bs2-p4-warn {
       font-size: 12px;
@@ -1682,6 +1724,7 @@
       border: 1px solid var(--border);
       color: #e2e8f0;
       white-space: pre-line;
+      word-break: break-word;
     }
     .bs2-p4-hidden {
       display: none !important;
@@ -1769,7 +1812,6 @@
         return Math.max(0.05, Math.min(0.92, 1 - pUnder));
       }
 
-      // Estimates conservative probability pLow, EV_low, and fractional Kelly percentage
       function computeMath(m, opts) {
         const odds = Number(m.odds || 1.9);
         const impliedProb = 1 / odds;
@@ -1992,6 +2034,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .bs2-p5-btn:hover {
       border-color: #3b82f6;
@@ -2016,6 +2059,7 @@
       background: #0f172a;
       border: 1px solid var(--border);
       color: var(--muted);
+      flex-shrink: 0;
     }
     .bs2-p5-badge.ok {
       color: #4ade80;
@@ -2037,7 +2081,8 @@
     .bs2-p5-item-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
       gap: 8px;
       font-size: 14px;
       font-weight: 700;
@@ -2045,6 +2090,7 @@
     .bs2-p5-meta {
       font-size: 12px;
       color: var(--muted);
+      word-break: break-word;
     }
     .bs2-p5-warn {
       font-size: 12px;
@@ -2063,6 +2109,7 @@
       border-radius: 8px;
       white-space: pre-line;
       line-height: 1.45;
+      word-break: break-word;
     }
     .bs2-p5-status {
       font-size: 13px;
@@ -2074,6 +2121,7 @@
       white-space: pre-line;
       max-height: 320px;
       overflow-y: auto;
+      word-break: break-word;
     }
     .bs2-p5-hidden {
       display: none !important;
