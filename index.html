@@ -1180,3 +1180,889 @@
         });
       })();
     </script>
+    <section class="card" id="part3-filter1-card">
+      <h2>
+        <span>Част 3 · Филтър 1 (Пазари, Вероятности & Тригери)</span>
+        <span class="pill-cnt" id="cntF1Passed">0</span>
+      </h2>
+
+      <div class="grid">
+        <label>Режим на пазарите
+          <select id="f1MarketMode">
+            <option value="ALL_VALID" selected>Всички валидни пазари</option>
+            <option value="ASIAN_ONLY">Само Азиатски линии / Тотали</option>
+            <option value="SNIPER_ONLY">Само Снайпер праг</option>
+          </select>
+        </label>
+
+        <label>Мин. коефициент
+          <input id="f1MinOdds" type="number" step="0.01" value="1.35" />
+        </label>
+
+        <label>Макс. коефициент
+          <input id="f1MaxOdds" type="number" step="0.01" value="3.50" />
+        </label>
+
+        <label>Поведение при ръчно пусната среща
+          <select id="f1ForcedPolicy">
+            <option value="ALLOW_FLAGGED" selected>Пропуска с отметка (Ръчен override)</option>
+            <option value="STRICT_RULES">Проверява по строгите правила</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row-btns">
+        <button type="button" id="btnRunFilter1">Преизчисли Филтър 1</button>
+      </div>
+
+      <div class="sub" id="f1StatusLine">Очаква срещи от Входния скенер (Част 2).</div>
+
+      <div class="zone-card scanner-ok">
+        <div class="match-top">
+          <strong>Преминали Филтър 1 (Кандидати за Фаза 2)</strong>
+          <span class="pill-cnt" id="cntF1PassedBadge">0</span>
+        </div>
+        <div id="listF1Passed">
+          <div class="sub">Няма преминали срещи към Фаза 2.</div>
+        </div>
+      </div>
+
+      <div class="zone-card scanner-rej">
+        <div class="match-top">
+          <strong>Отсети във Филтър 1 · <span id="cntF1Rejected">0</span></strong>
+          <span class="badge bad">ФИЛТЪР 1</span>
+        </div>
+        <div id="listF1Rejected">
+          <div class="sub">Няма отсети срещи във Филтър 1.</div>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      (function () {
+        const CONFIG_KEY = "sniper_v2_part1_config";
+        let incomingMatches = [];
+
+        function el(id) {
+          return document.getElementById(id);
+        }
+
+        function esc(str) {
+          return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function getRules() {
+          const fallback = { minProbAsian: 0.6, sniperProb: 0.63 };
+          if (window.SniperConfig && typeof window.SniperConfig === "object") {
+            return {
+              minProbAsian: Number(window.SniperConfig.minProbAsian) || fallback.minProbAsian,
+              sniperProb: Number(window.SniperConfig.sniperProb) || fallback.sniperProb
+            };
+          }
+          try {
+            const raw = localStorage.getItem(CONFIG_KEY);
+            if (!raw) return fallback;
+            const p = JSON.parse(raw);
+            return {
+              minProbAsian: Number(p.minProbAsian) || fallback.minProbAsian,
+              sniperProb: Number(p.sniperProb) || fallback.sniperProb
+            };
+          } catch (_) {
+            return fallback;
+          }
+        }
+
+        function normalizeProbRatio(probVal) {
+          const n = Number(probVal);
+          if (!Number.isFinite(n) || n <= 0) return 0;
+          return n > 1 ? n / 100 : n;
+        }
+
+        function isAsianMarket(market) {
+          const m = String(market || "").toUpperCase();
+          return (
+            m.includes("АХ") ||
+            m.includes("AH") ||
+            m.includes("ASIAN") ||
+            m.includes("HANDICAP") ||
+            m.includes("TOTAL") ||
+            m.includes("НАД") ||
+            m.includes("ПОД") ||
+            m.includes("OVER") ||
+            m.includes("UNDER")
+          );
+        }
+
+        function evaluateMatchF1(m, opts) {
+          const rules = getRules();
+          const odds = Number(m.odds || 0);
+          const probRatio = normalizeProbRatio(m.prob);
+          const xg = Number(m.xg);
+          const goals = Number(m.goals);
+          const hasStats = (Number.isFinite(xg) && xg > 0) || (Number.isFinite(goals) && goals > 0);
+          const isForced = Boolean(m.forcedFromRejected);
+
+          if (isForced && opts.forcedPolicy === "ALLOW_FLAGGED") {
+            return {
+              passed: true,
+              tag: "РЪЧЕН OVERRIDE",
+              reason: "Пусната ръчно от скенера",
+              probRatio
+            };
+          }
+
+          if (!hasStats) {
+            return { passed: false, tag: "ОТХВЪРЛЕН Ф1", reason: "Липсва статистика (голове / xG)", probRatio };
+          }
+
+          if (!(odds >= opts.minOdds && odds <= opts.maxOdds)) {
+            return {
+              passed: false,
+              tag: "ОТХВЪРЛЕН Ф1",
+              reason: `Коефициент ${odds} е извън диапазона ${opts.minOdds}–${opts.maxOdds}`,
+              probRatio
+            };
+          }
+
+          const asian = isAsianMarket(m.market);
+          if (opts.marketMode === "ASIAN_ONLY" && !asian) {
+            return { passed: false, tag: "ОТХВЪРЛЕН Ф1", reason: "Пазарът не е Азиатски / Тотал", probRatio };
+          }
+
+          const reqProb = opts.marketMode === "SNIPER_ONLY"
+            ? rules.sniperProb
+            : (asian ? rules.minProbAsian : Math.min(rules.minProbAsian, rules.sniperProb));
+
+          if (probRatio < reqProb) {
+            return {
+              passed: false,
+              tag: "ОТХВЪРЛЕН Ф1",
+              reason: `Вероятност ${(probRatio * 100).toFixed(1)}% < изискван праг ${(reqProb * 100).toFixed(1)}%`,
+              probRatio
+            };
+          }
+
+          const isSniperZone = probRatio >= rules.sniperProb && odds >= 1.55 && odds <= 1.90;
+          return {
+            passed: true,
+            tag: isSniperZone ? "СНАЙПЕР Ф1" : "ОДОБРЕН Ф1",
+            reason: isSniperZone
+              ? `Покрива снайпер праг ${(rules.sniperProb * 100).toFixed(0)}%`
+              : `Покрива праг ${(reqProb * 100).toFixed(0)}%`,
+            probRatio
+          };
+        }
+
+        function renderF1(passedItems, rejectedItems) {
+          const passedList = el("listF1Passed");
+          const rejList = el("listF1Rejected");
+          const cntMain = el("cntF1Passed");
+          const cntBadge = el("cntF1PassedBadge");
+          const cntRej = el("cntF1Rejected");
+
+          if (cntMain) cntMain.textContent = String(passedItems.length);
+          if (cntBadge) cntBadge.textContent = String(passedItems.length);
+          if (cntRej) cntRej.textContent = String(rejectedItems.length);
+
+          if (passedList) {
+            if (!passedItems.length) {
+              passedList.innerHTML = `<div class="sub">Няма преминали срещи към Фаза 2.</div>`;
+            } else {
+              passedList.innerHTML = passedItems.map(({ item, evalInfo }) => `
+                <div class="zone-card scanner-ok">
+                  <div class="match-top">
+                    <strong>${esc(item.home)} vs ${esc(item.away)} (${esc(item.league)} · ${Number.isFinite(item.hoursToStart) ? item.hoursToStart + "ч" : "n/a"})</strong>
+                    <span class="badge ok">${esc(evalInfo.tag)}</span>
+                  </div>
+                  <div class="sub">Спорт: ${esc(item.sport)} | Пазар: ${esc(item.market || "-")} | Коеф: ${esc(item.odds)} | P: ${(evalInfo.probRatio * 100).toFixed(1)}% | xG/Голове: ${esc(item.xg ?? "-")} / ${esc(item.goals ?? "-")}</div>
+                  <div class="sub">Тригер: ${esc(evalInfo.reason)}</div>
+                </div>
+              `).join("");
+            }
+          }
+
+          if (rejList) {
+            if (!rejectedItems.length) {
+              rejList.innerHTML = `<div class="sub">Няма отсети срещи във Филтър 1.</div>`;
+            } else {
+              rejList.innerHTML = rejectedItems.map(({ item, evalInfo }) => `
+                <div class="zone-card scanner-rej">
+                  <div class="match-top">
+                    <strong>${esc(item.home || "?")} vs ${esc(item.away || "?")} (${esc(item.league || "-")})</strong>
+                    <span class="badge bad">${esc(evalInfo.tag)}</span>
+                  </div>
+                  <div class="sub">Причина: ${esc(evalInfo.reason)}</div>
+                </div>
+              `).join("");
+            }
+          }
+        }
+
+        function runFilter1() {
+          const opts = {
+            marketMode: el("f1MarketMode")?.value || "ALL_VALID",
+            minOdds: Number(el("f1MinOdds")?.value) || 1.01,
+            maxOdds: Number(el("f1MaxOdds")?.value) || 99,
+            forcedPolicy: el("f1ForcedPolicy")?.value || "ALLOW_FLAGGED"
+          };
+
+          const passed = [];
+          const rejected = [];
+
+          for (const m of incomingMatches) {
+            const evalInfo = evaluateMatchF1(m, opts);
+            if (evalInfo.passed) {
+              passed.push({
+                item: { ...m, f1Tag: evalInfo.tag, f1Reason: evalInfo.reason, probRatio: evalInfo.probRatio },
+                evalInfo
+              });
+            } else {
+              rejected.push({ item: m, evalInfo });
+            }
+          }
+
+          renderF1(passed, rejected);
+          if (el("f1StatusLine")) {
+            el("f1StatusLine").textContent =
+              `Обработени: ${incomingMatches.length} · Преминали към Фаза 2: ${passed.length} · Отсети във Ф1: ${rejected.length}`;
+          }
+
+          document.dispatchEvent(
+            new CustomEvent("sniper:filter1Updated", {
+              detail: {
+                candidates: passed.map((p) => p.item),
+                rejected: rejected.map((r) => ({ ...r.item, rejectReason: r.evalInfo.reason }))
+              }
+            })
+          );
+        }
+
+        document.addEventListener("sniper:matchesUpdated", (ev) => {
+          const list = ev?.detail?.matches;
+          incomingMatches = Array.isArray(list) ? list : [];
+          runFilter1();
+        });
+
+        document.addEventListener("sniper:configUpdated", () => {
+          if (incomingMatches.length) runFilter1();
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+          el("btnRunFilter1")?.addEventListener("click", runFilter1);
+        });
+      })();
+    </script>
+    <section class="card" id="part4-phase2-card">
+      <h2>
+        <span>Част 4 · Фаза 2 (Математика, $EV_{\text{low}}$, $\sigma$ & Кели)</span>
+        <span class="pill-cnt" id="cntP2Ready">0</span>
+      </h2>
+
+      <div class="grid">
+        <label>Множител на Кели (напр. 0.25 = 1/4 Кели)
+          <input id="p2KellyFraction" type="number" step="0.05" min="0.05" max="1" value="0.25" />
+        </label>
+
+        <label>Макс. залог (% от банкрола)
+          <input id="p2MaxStakePct" type="number" step="0.5" min="0.5" max="25" value="5" />
+        </label>
+
+        <label>Мин. $EV_{\text{low}}$ (%)
+          <input id="p2MinEvLowPct" type="number" step="0.5" value="1.5" />
+        </label>
+
+        <label>Макс. волатилност $\sigma$
+          <input id="p2MaxSigma" type="number" step="0.05" min="0.1" max="5" value="1.35" />
+        </label>
+      </div>
+
+      <div class="row-btns">
+        <button type="button" id="btnRunPhase2">Преизчисли Фаза 2</button>
+      </div>
+
+      <div class="sub" id="p2StatusLine">Очаква кандидати от Филтър 1 (Част 3).</div>
+
+      <div class="zone-card scanner-ok">
+        <div class="match-top">
+          <strong>Одобрени сигнали (Готови за Фаза 3 · AI Агент)</strong>
+          <span class="pill-cnt" id="cntP2ReadyBadge">0</span>
+        </div>
+        <div id="listP2Ready">
+          <div class="sub">Няма одобрени сигнали във Фаза 2.</div>
+        </div>
+      </div>
+
+      <div class="zone-card scanner-rej">
+        <div class="match-top">
+          <strong>Отхвърлени от математиката · <span id="cntP2Rejected">0</span></strong>
+          <span class="badge bad">ФАЗА 2</span>
+        </div>
+        <div id="listP2Rejected">
+          <div class="sub">Няма отхвърлени сигнали във Фаза 2.</div>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      (function () {
+        const CONFIG_KEY = "sniper_v2_part1_config";
+        let candidates = [];
+
+        function el(id) {
+          return document.getElementById(id);
+        }
+
+        function esc(str) {
+          return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function getBankrollConfig() {
+          const def = { bankroll: 200, unitSize: 2 };
+          if (window.SniperConfig && typeof window.SniperConfig === "object") {
+            return {
+              bankroll: Number(window.SniperConfig.bankroll) || def.bankroll,
+              unitSize: Number(window.SniperConfig.unitSize) || def.unitSize
+            };
+          }
+          try {
+            const raw = localStorage.getItem(CONFIG_KEY);
+            if (!raw) return def;
+            const p = JSON.parse(raw);
+            return {
+              bankroll: Number(p.bankroll) || def.bankroll,
+              unitSize: Number(p.unitSize) || def.unitSize
+            };
+          } catch (_) {
+            return def;
+          }
+        }
+
+        function normalizeProb(m) {
+          if (Number.isFinite(Number(m.probRatio)) && Number(m.probRatio) > 0) {
+            const pr = Number(m.probRatio);
+            return pr > 1 ? pr / 100 : pr;
+          }
+          const p = Number(m.prob || 0);
+          if (!Number.isFinite(p) || p <= 0) return 0;
+          return p > 1 ? p / 100 : p;
+        }
+
+        function computeMathMetrics(m, params) {
+          const odds = Number(m.odds || 0);
+          const p = Math.min(0.95, Math.max(0.01, normalizeProb(m)));
+          const q = 1 - p;
+          const b = Math.max(0.01, odds - 1);
+
+          // Стандартно отклонение на единичен залог с коефициент odds и вероятност p
+          const sigma = Number(Math.sqrt(p * q * Math.pow(odds, 2)).toFixed(3));
+
+          // Очаквана стойност EV и консервативна долна граница EV_low
+          const ev = p * odds - 1;
+          const zScore = 1.28; // ~90% едностранно доверие
+          const se = Math.sqrt(Math.max(0.0001, p * q)) * odds / Math.sqrt(10);
+          const evLow = ev - zScore * se;
+          const evLowPct = Number((evLow * 100).toFixed(2));
+
+          // Дробен Кели
+          const rawKelly = (b * p - q) / b;
+          const adjKelly = Math.max(0, rawKelly * params.kellyFraction);
+
+          const maxEurByPct = (params.bankroll * params.maxStakePct) / 100;
+          const rawEur = params.bankroll * adjKelly;
+          const stakeEur = Number(Math.min(maxEurByPct, rawEur).toFixed(2));
+          const units = params.unitSize > 0 ? Number((stakeEur / params.unitSize).toFixed(2)) : 0;
+
+          const passed =
+            odds > 1 &&
+            evLowPct >= params.minEvLowPct &&
+            sigma <= params.maxSigma &&
+            stakeEur > 0;
+
+          let reason = "Одобрен математически модел";
+          if (!(odds > 1)) reason = "Невалиден коефициент";
+          else if (sigma > params.maxSigma) reason = `Висока волатилност σ=${sigma} > ${params.maxSigma}`;
+          else if (evLowPct < params.minEvLowPct) reason = `Нисък EV_low (${evLowPct}%) < ${params.minEvLowPct}%`;
+          else if (!(stakeEur > 0)) reason = "Кели залогът е 0.00 €";
+
+          return {
+            passed,
+            reason,
+            p,
+            sigma,
+            evPct: Number((ev * 100).toFixed(2)),
+            evLowPct,
+            kellyPct: Number((adjKelly * 100).toFixed(2)),
+            stakeEur,
+            units
+          };
+        }
+
+        function renderPhase2(readyList, rejectedList) {
+          const readyNode = el("listP2Ready");
+          const rejNode = el("listP2Rejected");
+          const cntMain = el("cntP2Ready");
+          const cntBadge = el("cntP2ReadyBadge");
+          const cntRej = el("cntP2Rejected");
+
+          if (cntMain) cntMain.textContent = String(readyList.length);
+          if (cntBadge) cntBadge.textContent = String(readyList.length);
+          if (cntRej) cntRej.textContent = String(rejectedList.length);
+
+          if (readyNode) {
+            if (!readyList.length) {
+              readyNode.innerHTML = `<div class="sub">Няма одобрени сигнали във Фаза 2.</div>`;
+            } else {
+              readyNode.innerHTML = readyList.map(({ item, math }) => `
+                <div class="zone-card scanner-ok">
+                  <div class="match-top">
+                    <strong>${esc(item.home)} vs ${esc(item.away)} (${esc(item.league)})</strong>
+                    <span class="badge ok">${math.stakeEur.toFixed(2)} € (${math.units} u)</span>
+                  </div>
+                  <div class="sub">Пазар: ${esc(item.market || "-")} | Коеф: ${esc(item.odds)} | P: ${(math.p * 100).toFixed(1)}% | EV: ${math.evPct}% | EV_low: ${math.evLowPct}% | σ: ${math.sigma}</div>
+                  ${item.forcedFromRejected ? `<div class="sub"><span class="badge warn">РЪЧЕН OVERRIDE</span> Причина на входа: ${esc(item.overrideReason || "")}</div>` : ""}
+                </div>
+              `).join("");
+            }
+          }
+
+          if (rejNode) {
+            if (!rejectedList.length) {
+              rejNode.innerHTML = `<div class="sub">Няма отхвърлени сигнали във Фаза 2.</div>`;
+            } else {
+              rejNode.innerHTML = rejectedList.map(({ item, math }) => `
+                <div class="zone-card scanner-rej">
+                  <div class="match-top">
+                    <strong>${esc(item.home || "?")} vs ${esc(item.away || "?")} (${esc(item.league || "-")})</strong>
+                    <span class="badge bad">ОТХВЪРЛЕН Ф2</span>
+                  </div>
+                  <div class="sub">EV_low: ${math.evLowPct}% | σ: ${math.sigma} | Причина: ${esc(math.reason)}</div>
+                </div>
+              `).join("");
+            }
+          }
+        }
+
+        function runPhase2() {
+          const bankCfg = getBankrollConfig();
+          const params = {
+            bankroll: bankCfg.bankroll,
+            unitSize: bankCfg.unitSize,
+            kellyFraction: Number(el("p2KellyFraction")?.value) || 0.25,
+            maxStakePct: Number(el("p2MaxStakePct")?.value) || 5,
+            minEvLowPct: Number(el("p2MinEvLowPct")?.value) ?? 1.5,
+            maxSigma: Number(el("p2MaxSigma")?.value) || 1.35
+          };
+
+          const ready = [];
+          const rejected = [];
+
+          for (const m of candidates) {
+            const math = computeMathMetrics(m, params);
+            if (math.passed) {
+              ready.push({
+                item: { ...m, math },
+                math
+              });
+            } else {
+              rejected.push({ item: m, math });
+            }
+          }
+
+          renderPhase2(ready, rejected);
+          if (el("p2StatusLine")) {
+            el("p2StatusLine").textContent =
+              `Кандидати: ${candidates.length} · Готови за Фаза 3: ${ready.length} · Отхвърлени от математиката: ${rejected.length}`;
+          }
+
+          document.dispatchEvent(
+            new CustomEvent("sniper:phase2Updated", {
+              detail: {
+                signals: ready.map((r) => r.item),
+                rejected: rejected.map((r) => ({ ...r.item, mathReason: r.math.reason }))
+              }
+            })
+          );
+        }
+
+        document.addEventListener("sniper:filter1Updated", (ev) => {
+          const list = ev?.detail?.candidates;
+          candidates = Array.isArray(list) ? list : [];
+          runPhase2();
+        });
+
+        document.addEventListener("sniper:configUpdated", () => {
+          if (candidates.length) runPhase2();
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+          el("btnRunPhase2")?.addEventListener("click", runPhase2);
+        });
+      })();
+    </script>
+    <section class="card" id="part5-phase3-card">
+      <h2>
+        <span>Част 5 · Фаза 3 (AI Агент & Лог на активността)</span>
+        <span class="pill-cnt" id="cntP3Signals">0</span>
+      </h2>
+
+      <div class="grid">
+        <label>Режим на AI Агента
+          <select id="p3AgentMode">
+            <option value="HYBRID_PROXY" selected>Прокси AI / Фийд + 5-точков анализ</option>
+            <option value="LOCAL_5PT">Локална 5-точкова оценка (без външен AI вызов)</option>
+          </select>
+        </label>
+
+        <label>AI / News Endpoint (по избор)
+          <input id="p3EndpointUrl" type="text" placeholder="По избор — ако е празно, прави локален 5-точков разбор" />
+        </label>
+
+        <label>Минимален AI индекс (0–100)
+          <input id="p3MinScore" type="number" min="0" max="100" value="62" />
+        </label>
+
+        <label>Строгост при ръчен override
+          <select id="p3OverrideMode">
+            <option value="WARN_AND_PASS" selected>Маркира с предупреждение и пропуска</option>
+            <option value="REQUIRE_HIGH_SCORE">Изисква висок индекс дори при override</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row-btns">
+        <button type="button" id="btnRunPhase3">Стартирай AI проверка</button>
+        <button type="button" class="sec" id="btnClearP3Log">Изчисти лога</button>
+      </div>
+
+      <div class="sub" id="p3StatusLine">Очаква одобрени сигнали от Фаза 2 (Част 4).</div>
+
+      <div class="zone-card scanner-ok">
+        <div class="match-top">
+          <strong>Финални AI сигнали (Готови за изпълнение)</strong>
+          <span class="pill-cnt" id="cntP3SignalsBadge">0</span>
+        </div>
+        <div id="listP3Final">
+          <div class="sub">Няма финални AI сигнали.</div>
+        </div>
+      </div>
+
+      <div class="zone-card" id="p3ActivityLogBox" style="margin-top:14px;">
+        <div class="match-top">
+          <strong>Лог на активността (AI Агент & Поток) · <span id="cntP3Logs">0</span></strong>
+          <span class="badge warn">АКТИВНОСТ</span>
+        </div>
+        <div id="listP3Logs">
+          <div class="sub">Няма записана активност.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const CONFIG_KEY = "sniper_v2_part1_config";
+      const LOG_KEY = "sniper_v2_phase3_activity_log";
+      let phase2Signals = [];
+
+      function el(id) {
+        return document.getElementById(id);
+      }
+
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function loadLogs() {
+        try {
+          const raw = localStorage.getItem(LOG_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveLogs(entries) {
+        try {
+          localStorage.setItem(LOG_KEY, JSON.stringify(entries.slice(0, 120)));
+        } catch (_) {}
+      }
+
+      function appendLog(message, type = "info") {
+        const entries = loadLogs();
+        entries.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          time: new Date().toISOString(),
+          type,
+          message: String(message || "")
+        });
+        saveLogs(entries);
+        renderLogs();
+      }
+
+      function renderLogs() {
+        const listNode = el("listP3Logs");
+        const cntNode = el("cntP3Logs");
+        const entries = loadLogs();
+        if (cntNode) cntNode.textContent = String(entries.length);
+        if (!listNode) return;
+
+        if (!entries.length) {
+          listNode.innerHTML = `<div class="sub" style="margin-top:8px;">Няма записана активност.</div>`;
+          return;
+        }
+
+        listNode.innerHTML = entries.map((entry) => {
+          const badgeCls = entry.type === "ok" ? "ok" : entry.type === "warn" ? "warn" : "bad";
+          return `
+            <div class="zone-card" style="margin-top:8px; padding:10px;">
+              <div class="match-top" style="gap:8px;">
+                <span class="sub" style="margin:0;">${esc(new Date(entry.time).toLocaleTimeString("bg-BG"))} · ${esc(entry.message)}</span>
+                <span class="badge ${badgeCls}">${esc(entry.type.toUpperCase())}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function getProxyConfig() {
+        if (window.SniperConfig && typeof window.SniperConfig === "object") {
+          return {
+            proxyUrl: String(window.SniperConfig.proxyUrl || "").trim(),
+            apiKeys: Array.isArray(window.SniperConfig.apiKeys)
+              ? window.SniperConfig.apiKeys.filter(Boolean)
+              : []
+          };
+        }
+        try {
+          const raw = localStorage.getItem(CONFIG_KEY);
+          if (!raw) return { proxyUrl: "", apiKeys: [] };
+          const p = JSON.parse(raw);
+          return {
+            proxyUrl: String(p.proxyUrl || "").trim(),
+            apiKeys: Array.isArray(p.apiKeys) ? p.apiKeys.filter(Boolean) : []
+          };
+        } catch (_) {
+          return { proxyUrl: "", apiKeys: [] };
+        }
+      }
+
+      function buildProxiedUrl(targetUrl, proxyUrl) {
+        const cleanTarget = String(targetUrl || "").trim();
+        const cleanProxy = String(proxyUrl || "").trim();
+        if (!cleanTarget) return "";
+        if (!cleanProxy) return cleanTarget;
+        if (cleanProxy.includes("{url}")) {
+          return cleanProxy.replace("{url}", encodeURIComponent(cleanTarget));
+        }
+        if (cleanProxy.includes("{raw_url}")) {
+          return cleanProxy.replace("{raw_url}", targetUrl);
+        }
+        if (cleanProxy.endsWith("=") || cleanProxy.endsWith("?") || cleanProxy.endsWith("&")) {
+          return cleanProxy + encodeURIComponent(cleanTarget);
+        }
+        const sep = cleanProxy.includes("?") ? "&" : "?";
+        return `${cleanProxy}${sep}url=${encodeURIComponent(cleanTarget)}`;
+      }
+
+      function extractKeywords(m) {
+        const parts = [m.home, m.away, m.league, m.sport, m.market].filter(Boolean).join(" ");
+        const tokens = parts
+          .split(/[^a-zA-Zа-яА-Я0-9.+-]+/)
+          .map((t) => t.trim())
+          .filter((t) => t.length >= 2);
+        return Array.from(new Set(tokens)).slice(0, 8);
+      }
+
+      function buildFivePointCheck(m, remoteData) {
+        const evLow = Number(m.math?.evLowPct ?? 0);
+        const sigma = Number(m.math?.sigma ?? 1);
+        const isForced = Boolean(m.forcedFromRejected);
+        const keywords = extractKeywords(m);
+
+        const p1 = `1. Мотивация и турнирен контекст (${m.league || "Лига"}): проверка на ключови думи [${keywords.slice(0, 3).join(", ")}] — да се потвърди липса на ротация.`;
+        const p2 = `2. Състави, контузии и наказания: следене на новини за ${m.home || "Домакин"} и ${m.away || "Гост"} преди начален час.`;
+        const p3 = `3. Форма и сплитове: xG/Голове (${m.xg ?? "-"} / ${m.goals ?? "-"}) и часови прозорец (${Number.isFinite(m.hoursToStart) ? m.hoursToStart + "ч" : "n/a"}).`;
+        const p4 = `4. Пазарен импулс и стойност: коефициент ${m.odds}, EV_low ${evLow}%, волатилност σ=${sigma}.`;
+        const p5 = isForced
+          ? `5. Ръчен override статус: срещата е пусната въпреки отхвърляне на входа (${m.overrideReason || "ръчен избор"}) — изисква лична отчетност.`
+          : `5. Статус на входа: преминала стандартните филтри без ръчен override.`;
+
+        let score = 55;
+        if (evLow >= 2) score += 15;
+        else if (evLow >= 0) score += 8;
+        if (sigma <= 1.25) score += 10;
+        if (!isForced) score += 8;
+        if (remoteData && typeof remoteData.score === "number") {
+          score = Math.max(0, Math.min(100, Math.round(remoteData.score)));
+        }
+
+        return {
+          keywords,
+          score: Math.min(100, score),
+          points: [p1, p2, p3, p4, p5]
+        };
+      }
+
+      async function queryOptionalEndpoint(endpointUrl, payload) {
+        const cfg = getProxyConfig();
+        const url = buildProxiedUrl(endpointUrl, cfg.proxyUrl);
+        if (!url) return null;
+
+        const headers = { "Content-Type": "application/json", Accept: "application/json" };
+        if (cfg.apiKeys[0]) headers["X-API-Key"] = cfg.apiKeys[0];
+
+        const resp = await fetch(url, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload)
+        });
+        if (!resp.ok) throw new Error(`AI endpoint HTTP ${resp.status}`);
+        return await resp.json();
+      }
+
+      function renderFinalSignals(approved, held) {
+        const listNode = el("listP3Final");
+        const cntMain = el("cntP3Signals");
+        const cntBadge = el("cntP3SignalsBadge");
+
+        if (cntMain) cntMain.textContent = String(approved.length);
+        if (cntBadge) cntBadge.textContent = String(approved.length);
+        if (!listNode) return;
+
+        if (!approved.length && !held.length) {
+          listNode.innerHTML = `<div class="sub">Няма обработени сигнали във Фаза 3.</div>`;
+          return;
+        }
+
+        const approvedHtml = approved.map(({ item, ai }) => `
+          <div class="zone-card scanner-ok">
+            <div class="match-top">
+              <strong>${esc(item.home)} vs ${esc(item.away)} (${esc(item.league)})</strong>
+              <span class="badge ok">AI ${ai.score}/100 · ${esc(item.math?.stakeEur ?? 0)} €</span>
+            </div>
+            <div class="sub">Пазар: ${esc(item.market || "-")} | Коеф: ${esc(item.odds)} | EV_low: ${esc(item.math?.evLowPct ?? "-")}% | Ключови думи: ${esc(ai.keywords.join(", "))}</div>
+            <div class="sub" style="margin-top:6px;">
+              ${ai.points.map((pt) => `<div>${esc(pt)}</div>`).join("")}
+            </div>
+          </div>
+        `).join("");
+
+        const heldHtml = held.map(({ item, ai, holdReason }) => `
+          <div class="zone-card scanner-rej">
+            <div class="match-top">
+              <strong>${esc(item.home || "?")} vs ${esc(item.away || "?")}</strong>
+              <span class="badge bad">AI ${ai.score}/100 · ЗАДЪРЖАН</span>
+            </div>
+            <div class="sub">Причина: ${esc(holdReason)}</div>
+          </div>
+        `).join("");
+
+        listNode.innerHTML = approvedHtml + heldHtml;
+      }
+
+      async function runPhase3() {
+        const mode = el("p3AgentMode")?.value || "HYBRID_PROXY";
+        const endpointUrl = el("p3EndpointUrl")?.value.trim() || "";
+        const minScore = Number(el("p3MinScore")?.value) || 62;
+        const overrideMode = el("p3OverrideMode")?.value || "WARN_AND_PASS";
+
+        if (!phase2Signals.length) {
+          renderFinalSignals([], []);
+          if (el("p3StatusLine")) el("p3StatusLine").textContent = "Няма одобрени сигнали от Фаза 2 за проверка.";
+          return;
+        }
+
+        const approved = [];
+        const held = [];
+
+        for (const m of phase2Signals) {
+          let remote = null;
+          if (mode === "HYBRID_PROXY" && endpointUrl) {
+            try {
+              remote = await queryOptionalEndpoint(endpointUrl, {
+                match: {
+                  sport: m.sport,
+                  league: m.league,
+                  home: m.home,
+                  away: m.away,
+                  startIso: m.startIso,
+                  market: m.market,
+                  odds: m.odds
+                },
+                keywords: extractKeywords(m)
+              });
+            } catch (err) {
+              appendLog(`AI endpoint предупреждение за ${m.home} vs ${m.away}: ${err.message || err}`, "warn");
+            }
+          }
+
+          const ai = buildFivePointCheck(m, remote);
+          const isForced = Boolean(m.forcedFromRejected);
+          const effectiveMin = isForced && overrideMode === "REQUIRE_HIGH_SCORE"
+            ? Math.max(minScore, 75)
+            : minScore;
+
+          if (ai.score >= effectiveMin) {
+            approved.push({ item: { ...m, ai }, ai });
+          } else {
+            held.push({
+              item: m,
+              ai,
+              holdReason: `AI индекс ${ai.score} под изисквания праг ${effectiveMin}`
+            });
+          }
+        }
+
+        renderFinalSignals(approved, held);
+        if (el("p3StatusLine")) {
+          el("p3StatusLine").textContent =
+            `Проверени във Фаза 3: ${phase2Signals.length} · Финални сигнали: ${approved.length} · Задържани: ${held.length}`;
+        }
+
+        appendLog(
+          `Фаза 3 приключи: ${approved.length} финални сигнала, ${held.length} задържани (режим: ${mode}).`,
+          approved.length ? "ok" : "warn"
+        );
+
+        document.dispatchEvent(
+          new CustomEvent("sniper:phase3Completed", {
+            detail: {
+              finalSignals: approved.map((a) => a.item),
+              heldSignals: held
+            }
+          })
+        );
+      }
+
+      document.addEventListener("sniper:phase2Updated", (ev) => {
+        const list = ev?.detail?.signals;
+        phase2Signals = Array.isArray(list) ? list : [];
+        appendLog(`Получени ${phase2Signals.length} сигнала от Фаза 2.`, "info");
+        runPhase3();
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        renderLogs();
+        el("btnRunPhase3")?.addEventListener("click", runPhase3);
+        el("btnClearP3Log")?.addEventListener("click", () => {
+          saveLogs([]);
+          renderLogs();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
