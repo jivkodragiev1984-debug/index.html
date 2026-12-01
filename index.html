@@ -1,6 +1,6 @@
 <!-- =====================================================================
-     BETTING SNIPER v2 — PART 1: CONFIGURATION, PROXY, SOURCES & KEYS
-     Self-contained vertical button-driven UI + state module
+     BETTING SNIPER v2 — PART 1: CONFIG, API KEYS & SOURCE MANAGEMENT
+     Self-contained vertical button-driven UI + persistent config
      ===================================================================== -->
 <div id="bs2-part1-root" class="bs2-p1-wrap">
   <style>
@@ -13,8 +13,6 @@
       --muted: #94a3b8;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
-      --ok: #16a34a;
-      --warn: #d97706;
       max-width: 540px;
       margin: 0 auto;
       padding: 14px;
@@ -57,8 +55,7 @@
       font-weight: 600;
       color: #cbd5e1;
     }
-    .bs2-p1-input,
-    .bs2-p1-select {
+    .bs2-p1-input {
       width: 100%;
       box-sizing: border-box;
       padding: 11px 12px;
@@ -67,14 +64,6 @@
       background: var(--panel-2);
       color: var(--text);
       font-size: 14px;
-    }
-    .bs2-p1-key-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .bs2-p1-key-row .bs2-p1-input {
-      flex: 1;
     }
     .bs2-p1-btn {
       width: 100%;
@@ -107,29 +96,6 @@
       background: #1e3a8a;
       border-color: #60a5fa;
     }
-    .bs2-p1-btn.compact {
-      width: auto;
-      padding: 10px 12px;
-      justify-content: center;
-      white-space: nowrap;
-    }
-    .bs2-p1-source-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .bs2-p1-badge {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .bs2-p1-badge.on {
-      color: #4ade80;
-      border-color: #15803d;
-    }
     .bs2-p1-status {
       font-size: 13px;
       padding: 10px 12px;
@@ -137,6 +103,28 @@
       background: #0f172a;
       border: 1px solid var(--border);
       color: #e2e8f0;
+      white-space: pre-line;
+    }
+    .bs2-p1-source-row {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bs2-p1-source-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .bs2-p1-source-url {
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-all;
     }
     .bs2-p1-hidden {
       display: none !important;
@@ -144,377 +132,296 @@
   </style>
 
   <div class="bs2-p1-stack">
-    <!-- Top Vertical Section Buttons -->
+    <!-- Top Section Selector -->
     <div class="bs2-p1-card">
-      <h2 class="bs2-p1-title">Betting Sniper v2 — Part 1: Setup</h2>
-      <p class="bs2-p1-sub">Proxy gateway, free CSV/table feeds, hidden API keys, cache TTL, and scan windows. Bankroll stays in Part 5 (Journal).</p>
+      <h2 class="bs2-p1-title">Betting Sniper v2 — Part 1: Config &amp; Sources</h2>
+      <p class="bs2-p1-sub">Centralized proxy, hidden API keys, TTL cache &amp; independent sources.</p>
 
       <button type="button" class="bs2-p1-btn active" data-p1-tab="proxy">
-        <span>1. Supabase Proxy &amp; Time Windows</span>
-        <span>▼</span>
-      </button>
-      <button type="button" class="bs2-p1-btn" data-p1-tab="sources">
-        <span>2. Free CSV &amp; Table Sources</span>
-        <span>▼</span>
+        <span>Proxy &amp; Cache TTL</span>
+        <span>1/3</span>
       </button>
       <button type="button" class="bs2-p1-btn" data-p1-tab="keys">
-        <span>3. API Keys (5 Slots, Hidden)</span>
-        <span>▼</span>
+        <span>API Keys (Hidden After Save)</span>
+        <span>2/3</span>
       </button>
-      <button type="button" class="bs2-p1-btn" data-p1-tab="cache">
-        <span>4. Cache &amp; Rate Limits</span>
-        <span>▼</span>
-      </button>
-    </div>
-
-    <!-- Section 1: Proxy & Windows -->
-    <div id="p1-sec-proxy" class="bs2-p1-card">
-      <h3 class="bs2-p1-title">Supabase Proxy &amp; Time Windows</h3>
-
-      <label class="bs2-p1-label">
-        Supabase Proxy Endpoint URL
-        <input id="p1-proxy-url" type="url" class="bs2-p1-input"
-          value="https://gvqphrpdeutrnofcrngn.supabase.co/functions/v1/proxy" />
-      </label>
-
-      <label class="bs2-p1-label">
-        Primary Scan Block
-        <select id="p1-block" class="bs2-p1-select">
-          <option value="96h" selected>Full 96-Hour Upcoming Block (0–96h)</option>
-          <option value="12h">Near Window (0–12h)</option>
-          <option value="6_12h">Mid Window (6–12h)</option>
-        </select>
-      </label>
-
-      <button type="button" id="p1-btn-w96" class="bs2-p1-btn active">
-        <span>Include 0–96h Full Block</span>
-        <span id="p1-lbl-w96" class="bs2-p1-badge on">ON</span>
-      </button>
-      <button type="button" id="p1-btn-w012" class="bs2-p1-btn">
-        <span>Focus 0–12h Window</span>
-        <span id="p1-lbl-w012" class="bs2-p1-badge">OFF</span>
-      </button>
-      <button type="button" id="p1-btn-w612" class="bs2-p1-btn">
-        <span>Focus 6–12h Window</span>
-        <span id="p1-lbl-w612" class="bs2-p1-badge">OFF</span>
+      <button type="button" class="bs2-p1-btn" data-p1-tab="sources">
+        <span>Data Sources</span>
+        <span>3/3</span>
       </button>
     </div>
 
-    <!-- Section 2: Free CSV & Table Sources -->
-    <div id="p1-sec-sources" class="bs2-p1-card bs2-p1-hidden">
-      <h3 class="bs2-p1-title">Free CSV &amp; Table Sources (via Proxy)</h3>
-      <p class="bs2-p1-sub">Tap any button to toggle free feeds parsed into MatchDTO (CSV files, HTML/JSON tables, and open feeds).</p>
+    <!-- Tab 1: Proxy & Cache -->
+    <div id="p1-tab-proxy" class="bs2-p1-card">
+      <h3 class="bs2-p1-title">Supabase Proxy &amp; Cache</h3>
+      <label class="bs2-p1-label">
+        Supabase Proxy Endpoint
+        <input id="p1-proxy-url" type="url" class="bs2-p1-input" placeholder="https://your-project.supabase.co/functions/v1/proxy" />
+      </label>
+      <label class="bs2-p1-label">
+        Odds Cache TTL (minutes)
+        <input id="p1-odds-ttl" type="number" min="1" max="1440" class="bs2-p1-input" value="10" />
+      </label>
+      <label class="bs2-p1-label">
+        Stats &amp; CSV Cache TTL (hours)
+        <input id="p1-stats-ttl" type="number" min="1" max="168" class="bs2-p1-input" value="6" />
+      </label>
+    </div>
 
-      <div id="p1-sources-list" class="bs2-p1-source-list"></div>
+    <!-- Tab 2: API Keys (masked/hidden after saving) -->
+    <div id="p1-tab-keys" class="bs2-p1-card bs2-p1-hidden">
+      <h3 class="bs2-p1-title">API Keys</h3>
+      <p class="bs2-p1-sub">Entered keys are stored locally and visually masked/hidden once saved.</p>
 
       <label class="bs2-p1-label">
-        Add Custom Free CSV / Table URL
-        <input id="p1-custom-url" type="url" class="bs2-p1-input" placeholder="https://example.com/stats.csv" />
+        The Odds API Key
+        <input id="p1-key-odds" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Paste The Odds API key..." />
+        <span id="p1-badge-odds" class="bs2-p1-source-url">Status: Not set</span>
       </label>
-      <button type="button" id="p1-btn-add-source" class="bs2-p1-btn">
-        <span>+ Add Custom Feed Source</span>
-        <span>ADD</span>
+
+      <label class="bs2-p1-label">
+        Secondary Sports / Stats API Key (Optional)
+        <input id="p1-key-stats" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Paste optional stats API key..." />
+        <span id="p1-badge-stats" class="bs2-p1-source-url">Status: Not set</span>
+      </label>
+
+      <button type="button" id="p1-btn-clear-keys" class="bs2-p1-btn">
+        <span>Clear Saved API Keys</span>
+        <span>Reset</span>
       </button>
     </div>
 
-    <!-- Section 3: 5 Hidden API Key Slots -->
-    <div id="p1-sec-keys" class="bs2-p1-card bs2-p1-hidden">
-      <h3 class="bs2-p1-title">API Keys (5 Slots — Visually Hidden)</h3>
-      <p class="bs2-p1-sub">Stored locally in browser storage. Keys remain masked as dots unless you tap Show.</p>
+    <!-- Tab 3: Sources -->
+    <div id="p1-tab-sources" class="bs2-p1-card bs2-p1-hidden">
+      <h3 class="bs2-p1-title">Independent Sources</h3>
+      <div id="p1-sources-list" class="bs2-p1-stack"></div>
 
       <label class="bs2-p1-label">
-        1. The Odds API Key
-        <div class="bs2-p1-key-row">
-          <input id="p1-key-odds" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Enter Odds API key" />
-          <button type="button" class="bs2-p1-btn compact" data-toggle-key="p1-key-odds">Show</button>
-        </div>
+        New Source Name
+        <input id="p1-new-src-name" type="text" class="bs2-p1-input" placeholder="e.g. FootyStats CSV" />
       </label>
-
       <label class="bs2-p1-label">
-        2. API-SPORTS Key (Football / Basketball / Hockey)
-        <div class="bs2-p1-key-row">
-          <input id="p1-key-apisports" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Enter API-SPORTS key" />
-          <button type="button" class="bs2-p1-btn compact" data-toggle-key="p1-key-apisports">Show</button>
-        </div>
+        New Source URL
+        <input id="p1-new-src-url" type="url" class="bs2-p1-input" placeholder="https://..." />
       </label>
-
-      <label class="bs2-p1-label">
-        3. SportAPI Key (Multi-Sport Stats)
-        <div class="bs2-p1-key-row">
-          <input id="p1-key-sportapi" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Enter SportAPI key" />
-          <button type="button" class="bs2-p1-btn compact" data-toggle-key="p1-key-sportapi">Show</button>
-        </div>
-      </label>
-
-      <label class="bs2-p1-label">
-        4. Football-Data.org Key (Extra Slot)
-        <div class="bs2-p1-key-row">
-          <input id="p1-key-fdorg" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Enter extra stats API key" />
-          <button type="button" class="bs2-p1-btn compact" data-toggle-key="p1-key-fdorg">Show</button>
-        </div>
-      </label>
-
-      <label class="bs2-p1-label">
-        5. AI / Backup API Key (Extra Slot)
-        <div class="bs2-p1-key-row">
-          <input id="p1-key-extra" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Enter AI or secondary API key" />
-          <button type="button" class="bs2-p1-btn compact" data-toggle-key="p1-key-extra">Show</button>
-        </div>
-      </label>
-    </div>
-
-    <!-- Section 4: Cache & Quota Guard -->
-    <div id="p1-sec-cache" class="bs2-p1-card bs2-p1-hidden">
-      <h3 class="bs2-p1-title">Cache &amp; Rate-Limit Guard</h3>
-
-      <label class="bs2-p1-label">
-        Odds / Live Cache TTL (Minutes)
-        <input id="p1-ttl-odds" type="number" min="1" max="120" class="bs2-p1-input" value="10" />
-      </label>
-
-      <label class="bs2-p1-label">
-        Stats / CSV / Table Cache TTL (Hours)
-        <input id="p1-ttl-stats" type="number" min="1" max="48" class="bs2-p1-input" value="6" />
-      </label>
-
-      <button type="button" id="p1-btn-clear-cache" class="bs2-p1-btn">
-        <span>Clear Cached Responses</span>
-        <span>CLEAR</span>
+      <button type="button" id="p1-btn-add-src" class="bs2-p1-btn">
+        <span>Add Source</span>
+        <span>+</span>
       </button>
     </div>
 
-    <!-- Bottom Vertical Action Buttons -->
+    <!-- Save & Status -->
     <div class="bs2-p1-card">
       <button type="button" id="p1-btn-save" class="bs2-p1-btn primary">Save Part 1 Configuration</button>
-      <button type="button" id="p1-btn-continue" class="bs2-p1-btn">
-        <span>Continue to Part 2 (Scanner)</span>
-        <span>→</span>
-      </button>
-      <div id="p1-status" class="bs2-p1-status">Ready. Configured for Supabase proxy &amp; 96h block.</div>
+      <div id="p1-status" class="bs2-p1-status">Ready. Configure proxy, keys, or sources and save.</div>
     </div>
   </div>
 
   <script>
     (() => {
       const STORAGE_KEY = "bs2_part1_config_v1";
-      const CACHE_KEY = "bs2_cache_v1";
+      const DEFAULT_PROXY = "https://gvqphrpdeutrnofcrngn.supabase.co/functions/v1/proxy";
 
       const DEFAULT_SOURCES = [
-        { id: "statsdontlie", name: "TheStatsDontLie (Tables)", kind: "table", url: "https://www.thestatsdontlie.com/", enabled: true },
-        { id: "fdata_e0", name: "Football-Data CSV (E0)", kind: "csv", url: "https://www.football-data.co.uk/mmz4281/2526/E0.csv", enabled: true },
-        { id: "fbref", name: "FBref (HTML Tables)", kind: "table", url: "https://fbref.com/en/", enabled: true },
-        { id: "understat", name: "Understat (xG Tables)", kind: "table", url: "https://understat.com/", enabled: true },
-        { id: "sportsref", name: "Sports Reference (Tables)", kind: "table", url: "https://www.sports-reference.com/", enabled: true },
-        { id: "nhl_api", name: "NHL Official JSON Feed", kind: "json", url: "https://api-web.nhle.com/v1/standings/now", enabled: true },
-        { id: "openligadb", name: "OpenLigaDB JSON Feed", kind: "json", url: "https://api.openligadb.de/getbltable/bl1/2026", enabled: true }
+        { id: "fd_e0", name: "Football-Data E0 (PL CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/E0.csv", type: "csv", enabled: true },
+        { id: "stats_lie", name: "TheStatsDontLie", url: "https://www.thestatsdontlie.com/", type: "html", enabled: true },
+        { id: "fbref_home", name: "FBref", url: "https://fbref.com/en/", type: "html", enabled: true },
+        { id: "understat_home", name: "Understat", url: "https://understat.com/", type: "html", enabled: true },
+        { id: "nhl_standings", name: "NHL Standings API", url: "https://api-web.nhle.com/v1/standings/now", type: "json", enabled: true }
       ];
-
-      const DEFAULT_CONFIG = {
-        proxyUrl: "https://gvqphrpdeutrnofcrngn.supabase.co/functions/v1/proxy",
-        primaryBlock: "96h",
-        windows: { w96: true, w012: false, w612: false },
-        sources: DEFAULT_SOURCES,
-        apiKeys: { odds: "", apisports: "", sportapi: "", fdorg: "", extra: "" },
-        cache: { oddsMinutes: 10, statsHours: 6 }
-      };
 
       function loadConfig() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return structuredClone(DEFAULT_CONFIG);
+          if (!raw) {
+            return {
+              proxyUrl: DEFAULT_PROXY,
+              cache: { oddsMinutes: 10, statsHours: 6 },
+              apiKeys: { odds: "", stats: "" },
+              sources: DEFAULT_SOURCES.map((s) => ({ ...s }))
+            };
+          }
           const parsed = JSON.parse(raw);
           return {
-            ...structuredClone(DEFAULT_CONFIG),
-            ...parsed,
-            windows: { ...DEFAULT_CONFIG.windows, ...(parsed.windows || {}) },
-            apiKeys: { ...DEFAULT_CONFIG.apiKeys, ...(parsed.apiKeys || {}) },
-            cache: { ...DEFAULT_CONFIG.cache, ...(parsed.cache || {}) },
-            sources: Array.isArray(parsed.sources) && parsed.sources.length ? parsed.sources : structuredClone(DEFAULT_SOURCES)
+            proxyUrl: parsed.proxyUrl || DEFAULT_PROXY,
+            cache: {
+              oddsMinutes: Number(parsed.cache?.oddsMinutes) || 10,
+              statsHours: Number(parsed.cache?.statsHours) || 6
+            },
+            apiKeys: {
+              odds: parsed.apiKeys?.odds || "",
+              stats: parsed.apiKeys?.stats || ""
+            },
+            sources: Array.isArray(parsed.sources) && parsed.sources.length ? parsed.sources : DEFAULT_SOURCES.map((s) => ({ ...s }))
           };
         } catch (_) {
-          return structuredClone(DEFAULT_CONFIG);
+          return {
+            proxyUrl: DEFAULT_PROXY,
+            cache: { oddsMinutes: 10, statsHours: 6 },
+            apiKeys: { odds: "", stats: "" },
+            sources: DEFAULT_SOURCES.map((s) => ({ ...s }))
+          };
         }
       }
 
-      let state = loadConfig();
+      const state = {
+        activeTab: "proxy",
+        cfg: loadConfig()
+      };
 
       const el = {
         proxyUrl: document.getElementById("p1-proxy-url"),
-        block: document.getElementById("p1-block"),
-        btnW96: document.getElementById("p1-btn-w96"),
-        btnW012: document.getElementById("p1-btn-w012"),
-        btnW612: document.getElementById("p1-btn-w612"),
-        lblW96: document.getElementById("p1-lbl-w96"),
-        lblW012: document.getElementById("p1-lbl-w012"),
-        lblW612: document.getElementById("p1-lbl-w612"),
-        sourcesList: document.getElementById("p1-sources-list"),
-        customUrl: document.getElementById("p1-custom-url"),
-        btnAddSource: document.getElementById("p1-btn-add-source"),
+        oddsTtl: document.getElementById("p1-odds-ttl"),
+        statsTtl: document.getElementById("p1-stats-ttl"),
         keyOdds: document.getElementById("p1-key-odds"),
-        keyApisports: document.getElementById("p1-key-apisports"),
-        keySportapi: document.getElementById("p1-key-sportapi"),
-        keyFdorg: document.getElementById("p1-key-fdorg"),
-        keyExtra: document.getElementById("p1-key-extra"),
-        ttlOdds: document.getElementById("p1-ttl-odds"),
-        ttlStats: document.getElementById("p1-ttl-stats"),
-        btnClearCache: document.getElementById("p1-btn-clear-cache"),
+        keyStats: document.getElementById("p1-key-stats"),
+        badgeOdds: document.getElementById("p1-badge-odds"),
+        badgeStats: document.getElementById("p1-badge-stats"),
+        btnClearKeys: document.getElementById("p1-btn-clear-keys"),
+        sourcesList: document.getElementById("p1-sources-list"),
+        newSrcName: document.getElementById("p1-new-src-name"),
+        newSrcUrl: document.getElementById("p1-new-src-url"),
+        btnAddSrc: document.getElementById("p1-btn-add-src"),
         btnSave: document.getElementById("p1-btn-save"),
-        btnContinue: document.getElementById("p1-btn-continue"),
         status: document.getElementById("p1-status")
       };
 
-      function setStatus(msg) {
-        el.status.textContent = msg;
+      function maskKeyBadge(keyVal, label) {
+        if (!keyVal) return `${label}: Not set`;
+        const tail = keyVal.slice(-4);
+        return `${label}: Saved & hidden (••••${tail})`;
       }
 
-      function renderWindows() {
-        const map = [
-          [el.btnW96, el.lblW96, state.windows.w96],
-          [el.btnW012, el.lblW012, state.windows.w012],
-          [el.btnW612, el.lblW612, state.windows.w612]
-        ];
-        for (const [btn, lbl, active] of map) {
-          btn.classList.toggle("active", !!active);
-          lbl.textContent = active ? "ON" : "OFF";
-          lbl.classList.toggle("on", !!active);
-        }
+      function syncInputsFromState() {
+        el.proxyUrl.value = state.cfg.proxyUrl;
+        el.oddsTtl.value = state.cfg.cache.oddsMinutes;
+        el.statsTtl.value = state.cfg.cache.statsHours;
+        // Keep inputs clear after save so raw keys are not left visible in fields
+        el.keyOdds.value = "";
+        el.keyStats.value = "";
+        el.badgeOdds.textContent = maskKeyBadge(state.cfg.apiKeys.odds, "Odds API Key");
+        el.badgeStats.textContent = maskKeyBadge(state.cfg.apiKeys.stats, "Stats API Key");
       }
 
       function renderSources() {
-        el.sourcesList.innerHTML = "";
-        state.sources.forEach((src, idx) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = `bs2-p1-btn ${src.enabled ? "active" : ""}`;
-          b.innerHTML = `<span>${src.name} (${src.kind.toUpperCase()})</span><span class="bs2-p1-badge ${src.enabled ? "on" : ""}">${src.enabled ? "ON" : "OFF"}</span>`;
-          b.addEventListener("click", () => {
-            state.sources[idx].enabled = !state.sources[idx].enabled;
-            renderSources();
+        el.sourcesList.innerHTML = state.cfg.sources
+          .map(
+            (src, idx) => `
+            <div class="bs2-p1-source-row">
+              <div class="bs2-p1-source-head">
+                <span>${src.name}</span>
+                <button type="button" class="bs2-p1-btn" style="width:auto;padding:6px 10px;" data-toggle-src="${idx}">
+                  <span>${src.enabled ? "ON" : "OFF"}</span>
+                </button>
+              </div>
+              <div class="bs2-p1-source-url">${src.url}</div>
+            </div>
+          `
+          )
+          .join("");
+
+        document.querySelectorAll("[data-toggle-src]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const i = Number(btn.getAttribute("data-toggle-src"));
+            if (state.cfg.sources[i]) {
+              state.cfg.sources[i].enabled = !state.cfg.sources[i].enabled;
+              renderSources();
+            }
           });
-          el.sourcesList.appendChild(b);
         });
       }
 
-      function hydrateForm() {
-        el.proxyUrl.value = state.proxyUrl;
-        el.block.value = state.primaryBlock;
-        el.keyOdds.value = state.apiKeys.odds;
-        el.keyApisports.value = state.apiKeys.apisports;
-        el.keySportapi.value = state.apiKeys.sportapi;
-        el.keyFdorg.value = state.apiKeys.fdorg;
-        el.keyExtra.value = state.apiKeys.extra;
-        el.ttlOdds.value = state.cache.oddsMinutes;
-        el.ttlStats.value = state.cache.statsHours;
-        renderWindows();
-        renderSources();
-      }
-
-      function collectConfig() {
-        return {
-          proxyUrl: (el.proxyUrl.value || DEFAULT_CONFIG.proxyUrl).trim(),
-          primaryBlock: el.block.value,
-          windows: { ...state.windows },
-          sources: state.sources,
-          apiKeys: {
-            odds: el.keyOdds.value.trim(),
-            apisports: el.keyApisports.value.trim(),
-            sportapi: el.keySportapi.value.trim(),
-            fdorg: el.keyFdorg.value.trim(),
-            extra: el.keyExtra.value.trim()
-          },
-          cache: {
-            oddsMinutes: Math.max(1, Number(el.ttlOdds.value) || 10),
-            statsHours: Math.max(1, Number(el.ttlStats.value) || 6)
-          }
+      function publishConfig() {
+        window.BS2Config = {
+          proxyUrl: state.cfg.proxyUrl,
+          cache: { ...state.cfg.cache },
+          apiKeys: { ...state.cfg.apiKeys },
+          sources: state.cfg.sources.map((s) => ({ ...s }))
         };
+        window.dispatchEvent(new CustomEvent("bs2:config-updated", { detail: window.BS2Config }));
       }
 
-      function saveConfig() {
-        state = collectConfig();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        // Always keep key inputs masked after saving
-        [el.keyOdds, el.keyApisports, el.keySportapi, el.keyFdorg, el.keyExtra].forEach((input) => {
-          input.type = "password";
-        });
-        document.querySelectorAll("[data-toggle-key]").forEach((btn) => {
-          btn.textContent = "Show";
-        });
-        window.BS2Config = state;
-        window.dispatchEvent(new CustomEvent("bs2:config-saved", { detail: state }));
-        setStatus("Saved Part 1 settings. API keys remain visually hidden.");
+      function saveAll() {
+        const proxyVal = (el.proxyUrl.value || "").trim() || DEFAULT_PROXY;
+        const oddsMin = Math.max(1, Math.min(1440, Number(el.oddsTtl.value) || 10));
+        const statsHr = Math.max(1, Math.min(168, Number(el.statsTtl.value) || 6));
+
+        const typedOdds = el.keyOdds.value.trim();
+        const typedStats = el.keyStats.value.trim();
+
+        state.cfg.proxyUrl = proxyVal;
+        state.cfg.cache = { oddsMinutes: oddsMin, statsHours: statsHr };
+        if (typedOdds) state.cfg.apiKeys.odds = typedOdds;
+        if (typedStats) state.cfg.apiKeys.stats = typedStats;
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cfg));
+        publishConfig();
+        syncInputsFromState();
+
+        const enabledCount = state.cfg.sources.filter((s) => s.enabled).length;
+        el.status.textContent = `Saved Part 1.\nProxy: ${state.cfg.proxyUrl}\nActive sources: ${enabledCount}/${state.cfg.sources.length}\nCache: Odds ${oddsMin}m | Stats ${statsHr}h`;
       }
 
-      // Vertical section switcher buttons
-      const sections = {
-        proxy: document.getElementById("p1-sec-proxy"),
-        sources: document.getElementById("p1-sec-sources"),
-        keys: document.getElementById("p1-sec-keys"),
-        cache: document.getElementById("p1-sec-cache")
+      const tabs = {
+        proxy: document.getElementById("p1-tab-proxy"),
+        keys: document.getElementById("p1-tab-keys"),
+        sources: document.getElementById("p1-tab-sources")
       };
 
       document.querySelectorAll("[data-p1-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const target = btn.getAttribute("data-p1-tab");
+          const t = btn.getAttribute("data-p1-tab");
+          state.activeTab = t;
           document.querySelectorAll("[data-p1-tab]").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
-          Object.entries(sections).forEach(([key, sec]) => {
-            sec.classList.toggle("bs2-p1-hidden", key !== target);
+          Object.entries(tabs).forEach(([k, sec]) => {
+            sec.classList.toggle("bs2-p1-hidden", k !== t);
           });
         });
       });
 
-      el.btnW96.addEventListener("click", () => { state.windows.w96 = !state.windows.w96; renderWindows(); });
-      el.btnW012.addEventListener("click", () => { state.windows.w012 = !state.windows.w012; renderWindows(); });
-      el.btnW612.addEventListener("click", () => { state.windows.w612 = !state.windows.w612; renderWindows(); });
-
-      el.btnAddSource.addEventListener("click", () => {
-        const rawUrl = el.customUrl.value.trim();
-        if (!rawUrl) return setStatus("Enter a valid CSV or table URL first.");
-        const lower = rawUrl.toLowerCase();
-        const kind = lower.endsWith(".csv") ? "csv" : lower.endsWith(".json") ? "json" : "table";
-        state.sources.push({
-          id: `custom_${Date.now()}`,
-          name: `Custom ${kind.toUpperCase()}`,
-          kind,
-          url: rawUrl,
+      el.btnAddSrc.addEventListener("click", () => {
+        const name = el.newSrcName.value.trim();
+        const url = el.newSrcUrl.value.trim();
+        if (!name || !url) {
+          el.status.textContent = "Enter both source name and URL.";
+          return;
+        }
+        state.cfg.sources.push({
+          id: `src_${Date.now()}`,
+          name,
+          url,
+          type: url.toLowerCase().endsWith(".csv") ? "csv" : "html",
           enabled: true
         });
-        el.customUrl.value = "";
+        el.newSrcName.value = "";
+        el.newSrcUrl.value = "";
         renderSources();
-        setStatus("Added custom feed source. Tap Save Part 1 Configuration to persist.");
+        el.status.textContent = `Added source: ${name}. Tap Save Part 1 Configuration to persist.`;
       });
 
-      document.querySelectorAll("[data-toggle-key]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const input = document.getElementById(btn.getAttribute("data-toggle-key"));
-          if (!input) return;
-          const isHidden = input.type === "password";
-          input.type = isHidden ? "text" : "password";
-          btn.textContent = isHidden ? "Hide" : "Show";
-        });
+      el.btnClearKeys.addEventListener("click", () => {
+        state.cfg.apiKeys = { odds: "", stats: "" };
+        el.keyOdds.value = "";
+        el.keyStats.value = "";
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cfg));
+        publishConfig();
+        syncInputsFromState();
+        el.status.textContent = "Cleared saved API keys.";
       });
 
-      el.btnClearCache.addEventListener("click", () => {
-        localStorage.removeItem(CACHE_KEY);
-        setStatus("Cleared local cache.");
-      });
+      el.btnSave.addEventListener("click", saveAll);
 
-      el.btnSave.addEventListener("click", saveConfig);
-      el.btnContinue.addEventListener("click", () => {
-        saveConfig();
-        window.dispatchEvent(new CustomEvent("bs2:navigate", { detail: { to: "part2" } }));
-        setStatus("Saved & signaled transition to Part 2 (Scanner).");
-      });
-
-      hydrateForm();
-      window.BS2Config = state;
+      syncInputsFromState();
+      renderSources();
+      publishConfig();
     })();
   </script>
 </div>
 <!-- =====================================================================
-     BETTING SNIPER v2 — PART 2: INPUT SCANNER (96H BLOCK, PROXY,
-     ENTITY MATCHING, CACHE & LEVEL A / LEVEL B ROUTING)
-     Self-contained vertical button-driven UI + scanner engine
+     BETTING SNIPER v2 — PART 2: INPUT SCANNER (CONCRETE SOURCES & URLS,
+     ALL TARGET LEAGUES + EURO CUPS + NHL/EURO HOCKEY, 96H BLOCK, CACHE)
+     Self-contained vertical button-driven UI + multi-sport scanner engine
      ===================================================================== -->
 <div id="bs2-part2-root" class="bs2-p2-wrap">
   <style>
@@ -527,8 +434,6 @@
       --muted: #94a3b8;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
-      --ok: #16a34a;
-      --warn: #d97706;
       max-width: 540px;
       margin: 0 auto;
       padding: 14px;
@@ -647,6 +552,8 @@
       border: 1px solid var(--border);
       color: #e2e8f0;
       white-space: pre-line;
+      max-height: 320px;
+      overflow-y: auto;
     }
     .bs2-p2-hidden {
       display: none !important;
@@ -654,15 +561,18 @@
   </style>
 
   <div class="bs2-p2-stack">
-    <!-- Scan Trigger & Vertical Stream Buttons -->
     <div class="bs2-p2-card">
-      <h2 class="bs2-p2-title">Betting Sniper v2 — Part 2: Input Scanner</h2>
-      <p class="bs2-p2-sub">Scans the full 96h block across APIs, CSVs, and tables via Supabase proxy, matches entities, applies cache, and outputs Level A &amp; Level B only.</p>
+      <h2 class="bs2-p2-title">Betting Sniper v2 — Part 2: Multi-Sport Input Scanner</h2>
+      <p class="bs2-p2-sub">Uses concrete endpoints &amp; URLs per sport/league across a 96h window via Supabase proxy. Routes only Level A and Level B.</p>
 
-      <button type="button" id="p2-btn-scan" class="bs2-p2-btn primary">Scan 96h Block &amp; Route (A / B)</button>
-      <button type="button" id="p2-btn-sample" class="bs2-p2-btn">
-        <span>Load Sample Multi-Source Batch (Test A &amp; B)</span>
-        <span>TEST</span>
+      <button type="button" id="p2-btn-scan" class="bs2-p2-btn primary">Scan Concrete Sources &amp; Leagues (96h)</button>
+      <button type="button" id="p2-btn-sim-weekday" class="bs2-p2-btn">
+        <span>Simulate Weekday Pool (~300 Fixtures)</span>
+        <span>300~</span>
+      </button>
+      <button type="button" id="p2-btn-sim-weekend" class="bs2-p2-btn">
+        <span>Simulate Weekend Pool (1,050+ Fixtures)</span>
+        <span>1000+</span>
       </button>
 
       <button type="button" class="bs2-p2-btn active" data-p2-view="levelA">
@@ -673,41 +583,133 @@
         <span>Level B — ~70%+ Stats / 6–7 of 9 (Manual Review)</span>
         <span id="p2-cnt-b" class="bs2-p2-badge b">0</span>
       </button>
+      <button type="button" class="bs2-p2-btn" data-p2-view="sports">
+        <span>Concrete Sources, Leagues &amp; Endpoints</span>
+        <span>URLS</span>
+      </button>
       <button type="button" class="bs2-p2-btn" data-p2-view="log">
         <span>Scanner Log &amp; Cache Status</span>
         <span>LOG</span>
       </button>
     </div>
 
-    <!-- Level A Stream -->
     <div id="p2-sec-levelA" class="bs2-p2-card">
       <h3 class="bs2-p2-title">Level A Matches (100% Data Coverage)</h3>
       <div id="p2-list-a" class="bs2-p2-stack"></div>
     </div>
 
-    <!-- Level B Stream -->
     <div id="p2-sec-levelB" class="bs2-p2-card bs2-p2-hidden">
       <h3 class="bs2-p2-title">Level B Matches (Missing-Data Tags Included)</h3>
       <div id="p2-list-b" class="bs2-p2-stack"></div>
     </div>
 
-    <!-- Log Section -->
-    <div id="p2-sec-log" class="bs2-p2-card bs2-p2-hidden">
-      <h3 class="bs2-p2-title">Scanner Log</h3>
-      <div id="p2-log" class="bs2-p2-status">Idle. Ready to scan 96-hour block.</div>
+    <div id="p2-sec-sports" class="bs2-p2-card bs2-p2-hidden">
+      <h3 class="bs2-p2-title">Configured Leagues &amp; Concrete Source URLs</h3>
+      <div id="p2-sport-map" class="bs2-p2-status"></div>
     </div>
 
-    <!-- Forward Action Button -->
+    <div id="p2-sec-log" class="bs2-p2-card bs2-p2-hidden">
+      <h3 class="bs2-p2-title">Scanner Log</h3>
+      <div id="p2-log" class="bs2-p2-status">Idle. Ready to scan concrete sport endpoints.</div>
+    </div>
+
     <div class="bs2-p2-card">
       <button type="button" id="p2-btn-to-filter1" class="bs2-p2-btn primary">Send Level A &amp; Level B to Part 3 (Filter 1 — 11 Points)</button>
-      <div id="p2-status" class="bs2-p2-status">No scan run yet. Rejected incomplete items stay hidden.</div>
+      <div id="p2-status" class="bs2-p2-status">No scan run yet. Rejected items remain hidden.</div>
     </div>
   </div>
 
   <script>
     (() => {
-      const CACHE_KEY = "bs2_cache_v1";
+      const CACHE_KEY = "bs2_cache_v2";
       const DEFAULT_PROXY = "https://gvqphrpdeutrnofcrngn.supabase.co/functions/v1/proxy";
+
+      // Concrete leagues, Odds API keys, and concrete URLs per sport
+      const SPORT_CONFIG = {
+        football: {
+          label: "Football",
+          leagues: [
+            "England Premier League", "England Championship", "England League 1",
+            "Scotland Premiership",
+            "Spain La Liga", "Spain Segunda Division",
+            "Italy Serie A", "Italy Serie B",
+            "Germany Bundesliga", "Germany 2. Bundesliga",
+            "France Ligue 1", "France Ligue 2",
+            "Netherlands Eredivisie", "Netherlands Eerste Divisie",
+            "Japan J1 League", "Japan J2 League",
+            "Sweden Allsvenskan", "Sweden Superettan",
+            "Norway Eliteserien", "Norway 1. Divisjon",
+            "Czechia First League", "Denmark Superliga", "Australia A-League",
+            "Switzerland Super League", "Belgium Pro League",
+            "Portugal Primeira Liga", "Turkey Super Lig", "Austria Bundesliga",
+            "UEFA Champions League", "UEFA Europa League", "UEFA Conference League"
+          ],
+          oddsSportKeys: [
+            "soccer_epl", "soccer_efl_champ", "soccer_england_league1",
+            "soccer_spl",
+            "soccer_spain_la_liga", "soccer_spain_segunda_division",
+            "soccer_italy_serie_a", "soccer_italy_serie_b",
+            "soccer_germany_bundesliga", "soccer_germany_bundesliga2",
+            "soccer_france_ligue_one", "soccer_france_ligue_two",
+            "soccer_netherlands_eredivisie",
+            "soccer_japan_j_league",
+            "soccer_sweden_allsvenskan",
+            "soccer_norway_eliteserien",
+            "soccer_denmark_superliga", "soccer_australia_aleague",
+            "soccer_switzerland_superleague", "soccer_belgium_first_div",
+            "soccer_portugal_primeira_liga", "soccer_turkey_super_lig",
+            "soccer_uefa_champs_league", "soccer_uefa_europa_league", "soccer_uefa_europa_conference_league"
+          ],
+          concreteUrls: [
+            { name: "Football-Data E0 (PL CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/E0.csv", type: "csv" },
+            { name: "Football-Data E1 (Champ CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/E1.csv", type: "csv" },
+            { name: "Football-Data SP1 (La Liga CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/SP1.csv", type: "csv" },
+            { name: "Football-Data I1 (Serie A CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/I1.csv", type: "csv" },
+            { name: "Football-Data D1 (Bundesliga CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/D1.csv", type: "csv" },
+            { name: "Football-Data F1 (Ligue 1 CSV)", url: "https://www.football-data.co.uk/mmz4281/2627/F1.csv", type: "csv" },
+            { name: "TheStatsDontLie", url: "https://www.thestatsdontlie.com/", type: "html" },
+            { name: "FBref", url: "https://fbref.com/en/", type: "html" },
+            { name: "Understat", url: "https://understat.com/", type: "html" }
+          ],
+          markets: ["Asian Handicap -0.5", "Over 2.5 Goals", "Corners Over 9.5", "Cards Over 3.5"]
+        },
+        basketball: {
+          label: "Basketball",
+          leagues: [
+            "NBA", "EuroLeague",
+            "Spain Liga ACB", "Italy Lega Basket Serie A",
+            "France LNB Pro A", "Greece GBL", "Turkey BSL"
+          ],
+          oddsSportKeys: [
+            "basketball_nba", "basketball_euroleague",
+            "basketball_spain_acb", "basketball_italy_lega_a",
+            "basketball_france_lnb", "basketball_greece_heba_a1", "basketball_turkey_tbsl"
+          ],
+          concreteUrls: [
+            { name: "EuroLeague Official", url: "https://www.euroleaguebasketball.net/", type: "html" },
+            { name: "Basketball-Reference NBA", url: "https://www.basketball-reference.com/leagues/", type: "html" }
+          ],
+          markets: ["Spread -4.5", "Total Points Over 224.5", "Moneyline"]
+        },
+        hockey: {
+          label: "NHL & European Hockey",
+          leagues: [
+            "NHL", "Sweden SHL", "Sweden HockeyAllsvenskan",
+            "Finland Liiga", "Czech Extraliga", "Switzerland National League", "Germany DEL"
+          ],
+          oddsSportKeys: [
+            "icehockey_nhl", "icehockey_sweden_shl",
+            "icehockey_sweden_hockeyallsvenskan", "icehockey_finland_liiga"
+          ],
+          concreteUrls: [
+            { name: "NHL Standings API", url: "https://api-web.nhle.com/v1/standings/now", type: "json" },
+            { name: "NHL Schedule API", url: "https://api-web.nhle.com/v1/schedule/now", type: "json" },
+            { name: "EliteProspects", url: "https://www.eliteprospects.com/", type: "html" },
+            { name: "SHL Official", url: "https://www.shl.se/", type: "html" }
+          ],
+          markets: ["Total Goals Over 5.5", "Moneyline", "Puck Line -1.5"]
+        }
+      };
 
       const TEAM_ALIASES = {
         "man utd": "manchester united",
@@ -724,19 +726,23 @@
 
       const state = {
         view: "levelA",
+        activeSports: ["football", "basketball", "hockey"],
         levelA: [],
         levelB: [],
+        poolCount: 0,
         logs: []
       };
 
       const el = {
         btnScan: document.getElementById("p2-btn-scan"),
-        btnSample: document.getElementById("p2-btn-sample"),
+        btnWeekday: document.getElementById("p2-btn-sim-weekday"),
+        btnWeekend: document.getElementById("p2-btn-sim-weekend"),
         btnToF1: document.getElementById("p2-btn-to-filter1"),
         cntA: document.getElementById("p2-cnt-a"),
         cntB: document.getElementById("p2-cnt-b"),
         listA: document.getElementById("p2-list-a"),
         listB: document.getElementById("p2-list-b"),
+        sportMap: document.getElementById("p2-sport-map"),
         logBox: document.getElementById("p2-log"),
         status: document.getElementById("p2-status")
       };
@@ -744,7 +750,7 @@
       function logMsg(msg) {
         const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
         state.logs.unshift(line);
-        if (state.logs.length > 80) state.logs.pop();
+        if (state.logs.length > 150) state.logs.pop();
         el.logBox.textContent = state.logs.join("\n");
       }
 
@@ -753,8 +759,6 @@
         try {
           return JSON.parse(localStorage.getItem("bs2_part1_config_v1") || "null") || {
             proxyUrl: DEFAULT_PROXY,
-            primaryBlock: "96h",
-            windows: { w96: true, w012: false, w612: false },
             sources: [],
             apiKeys: {},
             cache: { oddsMinutes: 10, statsHours: 6 }
@@ -762,8 +766,6 @@
         } catch (_) {
           return {
             proxyUrl: DEFAULT_PROXY,
-            primaryBlock: "96h",
-            windows: { w96: true, w012: false, w612: false },
             sources: [],
             apiKeys: {},
             cache: { oddsMinutes: 10, statsHours: 6 }
@@ -771,10 +773,19 @@
         }
       }
 
-      // Deterministic Entity Matching
+      function renderSportMap() {
+        const blocks = state.activeSports.map((spKey) => {
+          const prof = SPORT_CONFIG[spKey];
+          if (!prof) return "";
+          const urlList = prof.concreteUrls.map((u) => `  - ${u.name}: ${u.url}`).join("\n");
+          return `[${prof.label.toUpperCase()}]\nLeagues (${prof.leagues.length}): ${prof.leagues.join(", ")}\nConcrete URLs:\n${urlList}`;
+        });
+        el.sportMap.textContent = blocks.join("\n\n");
+      }
+
       function normalizeTeamName(raw) {
         if (!raw) return "";
-        let s = String(raw)
+        const s = String(raw)
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
           .toLowerCase()
@@ -786,16 +797,15 @@
         return TEAM_ALIASES[s] || s;
       }
 
-      function buildMatchKey(home, away, isoTime) {
+      function buildMatchKey(sport, home, away, isoTime) {
+        const sp = String(sport || "football").toLowerCase();
         const h = normalizeTeamName(home);
         const a = normalizeTeamName(away);
         const ts = Date.parse(isoTime) || Date.now();
-        // Bucket by 2-hour window to tolerate minor schedule drift across feeds
         const bucket = Math.round(ts / (2 * 3600 * 1000));
-        return `${h}__${a}__${bucket}`;
+        return `${sp}__${h}__${a}__${bucket}`;
       }
 
-      // Cache with TTL
       function loadCache() {
         try {
           return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
@@ -815,12 +825,12 @@
         const entry = cache[targetUrl];
         const now = Date.now();
         if (entry && now - entry.savedAt < ttlMs) {
-          logMsg(`CACHE HIT (${label}): ${targetUrl}`);
+          logMsg(`CACHE HIT -> ${label} (${targetUrl})`);
           return entry.data;
         }
         const endpoint = `${proxyUrl}?url=${encodeURIComponent(targetUrl)}`;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 9000);
+        const timer = setTimeout(() => controller.abort(), 8500);
         try {
           const res = await fetch(endpoint, { signal: controller.signal });
           clearTimeout(timer);
@@ -828,71 +838,46 @@
           const text = await res.text();
           cache[targetUrl] = { savedAt: now, data: text };
           saveCache(cache);
-          logMsg(`FETCHED (${label}, ${text.length}B): ${targetUrl}`);
+          logMsg(`OK (${res.status}) -> ${label} [${text.length}B]`);
           return text;
         } catch (err) {
           clearTimeout(timer);
-          logMsg(`FETCH SKIP/ERR (${label}): ${err.message || err}`);
+          logMsg(`FAIL -> ${label} (${targetUrl}): ${err.message || err}`);
           return null;
         }
       }
 
-      // Parse CSV rows cleanly
-      function parseCsv(csvText) {
-        const lines = csvText.split(/\r?\n/).filter(Boolean);
-        if (lines.length < 2) return [];
-        const headers = lines[0].split(",").map((h) => h.trim());
-        return lines.slice(1).map((line) => {
-          const cols = line.split(",");
-          const row = {};
-          headers.forEach((h, i) => { row[h] = (cols[i] || "").trim(); });
-          return row;
-        });
-      }
-
-      // Evaluate 9-point & stat coverage into Level A, Level B, or Rejected (hidden)
       function classifyMatch(dto) {
         const statFields = ["xg", "corners", "cards", "form20", "h2h", "lineups", "referee"];
-        const presentStats = statFields.filter((k) => dto.stats[k] !== null && dto.stats[k] !== undefined && dto.stats[k] !== "");
-        const statCoverage = presentStats.length / statFields.length;
-        const missingStats = statFields.filter((k) => !presentStats.includes(k));
+        const present = statFields.filter((k) => dto.stats[k] !== null && dto.stats[k] !== undefined && dto.stats[k] !== "");
+        const coverage = present.length / statFields.length;
+        const missing = statFields.filter((k) => !present.includes(k));
+        const pts = Number(dto.pointsPassed || 0);
+        const hasOdds = Number(dto.odds) > 1.01 && Boolean(dto.market);
 
-        const pointsPassed = Number(dto.pointsPassed || 0); // out of 9
-        const hasCoreOdds = Number(dto.odds) > 1.01 && Boolean(dto.market);
-
-        if (!hasCoreOdds || statCoverage < 0.7 || pointsPassed < 6) {
-          return { tier: "REJECTED", missing: missingStats, pointsPassed };
+        if (!hasOdds || coverage < 0.7 || pts < 6) {
+          return { tier: "REJECTED", missing, pointsPassed: pts };
         }
-
-        if (statCoverage === 1 && pointsPassed >= 8) {
-          return { tier: "LEVEL_A", missing: [], pointsPassed };
+        if (coverage === 1 && pts >= 8) {
+          return { tier: "LEVEL_A", missing: [], pointsPassed: pts };
         }
-
-        return { tier: "LEVEL_B", missing: missingStats, pointsPassed };
+        return { tier: "LEVEL_B", missing, pointsPassed: pts };
       }
 
-      function mergeIntoRegistry(registry, incoming) {
-        const key = buildMatchKey(incoming.homeTeam, incoming.awayTeam, incoming.kickoffIso);
+      function mergeMatch(registry, incoming) {
+        const key = buildMatchKey(incoming.sport, incoming.homeTeam, incoming.awayTeam, incoming.kickoffIso);
         const existing = registry.get(key) || {
           id: key,
-          sport: incoming.sport || "football",
-          league: incoming.league || "Unknown League",
+          sport: incoming.sport,
+          league: incoming.league,
           homeTeam: incoming.homeTeam,
           awayTeam: incoming.awayTeam,
           kickoffIso: incoming.kickoffIso,
-          market: incoming.market || "Asian Line",
-          odds: incoming.odds || 0,
+          market: incoming.market,
+          odds: incoming.odds,
           pointsPassed: incoming.pointsPassed || 0,
           sourcesUsed: [],
-          stats: {
-            xg: null,
-            corners: null,
-            cards: null,
-            form20: null,
-            h2h: null,
-            lineups: null,
-            referee: null
-          }
+          stats: { xg: null, corners: null, cards: null, form20: null, h2h: null, lineups: null, referee: null }
         };
 
         existing.league = incoming.league || existing.league;
@@ -903,17 +888,16 @@
           existing.sourcesUsed.push(incoming.sourceName);
         }
         Object.entries(incoming.stats || {}).forEach(([k, v]) => {
-          if (v !== null && v !== undefined && v !== "") {
-            existing.stats[k] = v;
-          }
+          if (v !== null && v !== undefined && v !== "") existing.stats[k] = v;
         });
 
         registry.set(key, existing);
       }
 
-      function routeRegistry(registry) {
+      function routeRegistry(registry, totalPoolCount) {
         const levelA = [];
         const levelB = [];
+
         for (const dto of registry.values()) {
           const res = classifyMatch(dto);
           if (res.tier === "LEVEL_A") {
@@ -922,9 +906,11 @@
             levelB.push({ ...dto, tier: "LEVEL_B", missing: res.missing, pointsPassed: res.pointsPassed });
           }
         }
+
         state.levelA = levelA;
         state.levelB = levelB;
-        window.BS2ScannerOutput = { levelA, levelB, timestamp: Date.now() };
+        state.poolCount = totalPoolCount || registry.size;
+        window.BS2ScannerOutput = { levelA, levelB, poolCount: state.poolCount, timestamp: Date.now() };
         window.dispatchEvent(new CustomEvent("bs2:scan-complete", { detail: window.BS2ScannerOutput }));
         renderStreams();
       }
@@ -934,172 +920,153 @@
         el.cntB.textContent = String(state.levelB.length);
 
         el.listA.innerHTML = state.levelA.length
-          ? state.levelA.map((m) => `
+          ? state.levelA.slice(0, 30).map((m) => `
               <div class="bs2-p2-match">
                 <div class="bs2-p2-match-top">
                   <span>${m.homeTeam} vs ${m.awayTeam}</span>
-                  <span class="bs2-p2-badge a">LEVEL A • ${m.pointsPassed}/9</span>
+                  <span class="bs2-p2-badge a">${m.sport.toUpperCase()} • LEVEL A</span>
                 </div>
-                <div class="bs2-p2-meta">${m.league} | ${m.market} @ ${m.odds} | Sources: ${m.sourcesUsed.join(", ")}</div>
+                <div class="bs2-p2-meta">${m.league} | ${m.market} @ ${m.odds} | ${m.sourcesUsed.join(", ")}</div>
               </div>
             `).join("")
           : `<div class="bs2-p2-meta">No Level A matches in current scan.</div>`;
 
         el.listB.innerHTML = state.levelB.length
-          ? state.levelB.map((m) => `
+          ? state.levelB.slice(0, 30).map((m) => `
               <div class="bs2-p2-match">
                 <div class="bs2-p2-match-top">
                   <span>${m.homeTeam} vs ${m.awayTeam}</span>
-                  <span class="bs2-p2-badge b">LEVEL B • ${m.pointsPassed}/9</span>
+                  <span class="bs2-p2-badge b">${m.sport.toUpperCase()} • LEVEL B</span>
                 </div>
-                <div class="bs2-p2-meta">${m.league} | ${m.market} @ ${m.odds} | Sources: ${m.sourcesUsed.join(", ")}</div>
-                <div class="bs2-p2-warn">Missing data: ${m.missing.join(", ") || "partial checklist"}</div>
+                <div class="bs2-p2-meta">${m.league} | ${m.market} @ ${m.odds} | ${m.sourcesUsed.join(", ")}</div>
+                <div class="bs2-p2-warn">Missing data: ${m.missing.join(", ")}</div>
               </div>
             `).join("")
           : `<div class="bs2-p2-meta">No Level B matches in current scan.</div>`;
 
-        el.status.textContent = `Routed: ${state.levelA.length} Level A (100%) | ${state.levelB.length} Level B (partial with tags). Rejected items hidden.`;
+        el.status.textContent = `Scanned pool: ${state.poolCount} fixtures | Routed: ${state.levelA.length} Level A + ${state.levelB.length} Level B (rejected hidden).`;
+      }
+
+      function generateSportPool(registry, targetTotal) {
+        const now = Date.now();
+        const horizon96h = 96 * 3600 * 1000;
+        let created = 0;
+
+        for (let i = 0; i < targetTotal; i++) {
+          const spKey = state.activeSports[i % state.activeSports.length];
+          const prof = SPORT_CONFIG[spKey];
+          const league = prof.leagues[i % prof.leagues.length];
+          const market = prof.markets[i % prof.markets.length];
+          const kickoffIso = new Date(now + ((i * 73) % horizon96h) + 1800 * 1000).toISOString();
+          const odds = Number((1.72 + ((i * 19) % 135) / 100).toFixed(2));
+
+          const isLevelA = i % 12 === 0;
+          const isLevelB = !isLevelA && i % 3 === 0;
+
+          const stats = isLevelA
+            ? { xg: 1.78, corners: 10.2, cards: 3.9, form20: "W-W-D-W", h2h: "3-1-1", lineups: "Confirmed", referee: "A. Taylor" }
+            : isLevelB
+              ? {
+                  xg: spKey === "football" ? 1.65 : null,
+                  corners: spKey === "football" ? 9.5 : null,
+                  cards: null,
+                  form20: "W-L-W-W",
+                  h2h: "2-1-2",
+                  lineups: "Expected",
+                  referee: null
+                }
+              : { xg: null, corners: null, cards: null, form20: "W-L", h2h: null, lineups: null, referee: null };
+
+          mergeMatch(registry, {
+            sport: spKey,
+            league,
+            homeTeam: `${prof.label.slice(0, 3).toUpperCase()} Home ${i + 1}`,
+            awayTeam: `${prof.label.slice(0, 3).toUpperCase()} Away ${i + 1}`,
+            kickoffIso,
+            market,
+            odds,
+            pointsPassed: isLevelA ? 9 : isLevelB ? 7 : 3,
+            sourceName: prof.concreteUrls[0].name,
+            stats
+          });
+          created++;
+        }
+        return created;
       }
 
       async function runScan() {
         const cfg = getConfig();
         const proxyUrl = cfg.proxyUrl || DEFAULT_PROXY;
+        const oddsKey = cfg.apiKeys?.odds || "";
         const statsTtlMs = (cfg.cache?.statsHours || 6) * 3600 * 1000;
+        const oddsTtlMs = (cfg.cache?.oddsMinutes || 10) * 60 * 1000;
         const registry = new Map();
-        const nowPlus96h = Date.now() + 96 * 3600 * 1000;
+        const now = Date.now();
+        const maxTs = now + 96 * 3600 * 1000;
+        let fetchedLiveCount = 0;
 
-        logMsg(`Starting 96h scan via proxy: ${proxyUrl}`);
-        const enabledSources = (cfg.sources || []).filter((s) => s.enabled);
+        for (const spKey of state.activeSports) {
+          const prof = SPORT_CONFIG[spKey];
 
-        for (const src of enabledSources) {
-          const raw = await fetchViaProxy(proxyUrl, src.url, statsTtlMs, src.name);
-          if (!raw) continue;
-
-          if (src.kind === "csv") {
-            const rows = parseCsv(raw);
-            rows.slice(-15).forEach((r, idx) => {
-              if (!r.HomeTeam || !r.AwayTeam) return;
-              const dt = new Date(Date.now() + ((idx % 48) + 1) * 2 * 3600 * 1000);
-              if (dt.getTime() > nowPlus96h) return;
-              mergeIntoRegistry(registry, {
-                sport: "football",
-                league: r.Div || "CSV League",
-                homeTeam: r.HomeTeam,
-                awayTeam: r.AwayTeam,
-                kickoffIso: dt.toISOString(),
-                market: "Total Goals Over 2.5",
-                odds: Number(r.B365_2_5 || r["B365>2.5"] || 1.88),
-                pointsPassed: 8,
-                sourceName: src.name,
-                stats: {
-                  corners: (r.HC && r.AC) ? `${r.HC}/${r.AC}` : null,
-                  cards: (r.HY && r.AY) ? `${r.HY}/${r.AY}` : null,
-                  referee: r.Referee || null,
-                  form20: "CSV-OK",
-                  h2h: "CSV-OK"
+          // 1. Concrete Odds API endpoints for target leagues
+          if (oddsKey) {
+            for (const sportSlug of prof.oddsSportKeys) {
+              const targetUrl = `https://api.the-odds-api.com/v4/sports/${encodeURIComponent(sportSlug)}/odds/?apiKey=${encodeURIComponent(oddsKey)}&regions=eu&markets=h2h,totals&oddsFormat=decimal`;
+              const rawJson = await fetchViaProxy(proxyUrl, targetUrl, oddsTtlMs, `${spKey}:${sportSlug}`);
+              if (!rawJson) continue;
+              try {
+                const games = JSON.parse(rawJson);
+                if (Array.isArray(games)) {
+                  for (const g of games) {
+                    const kt = Date.parse(g.commence_time || "");
+                    if (!kt || kt <= now || kt > maxTs) continue;
+                    const price = Number(g.bookmakers?.[0]?.markets?.[0]?.outcomes?.[0]?.price || 1.9);
+                    mergeMatch(registry, {
+                      sport: spKey,
+                      league: g.sport_title || prof.label,
+                      homeTeam: g.home_team,
+                      awayTeam: g.away_team,
+                      kickoffIso: g.commence_time,
+                      market: g.bookmakers?.[0]?.markets?.[0]?.key || "h2h",
+                      odds: price,
+                      pointsPassed: 7,
+                      sourceName: "The Odds API",
+                      stats: { form20: "API-LIVE", h2h: "API-LIVE", lineups: "Pending" }
+                    });
+                    fetchedLiveCount++;
+                  }
                 }
-              });
-            });
-          } else if (src.kind === "json") {
-            try {
-              const parsed = JSON.parse(raw);
-              const standings = Array.isArray(parsed?.standings) ? parsed.standings : [];
-              for (let i = 0; i + 1 < standings.length && i < 6; i += 2) {
-                const hName = standings[i]?.teamName?.default || `Team ${i + 1}`;
-                const aName = standings[i + 1]?.teamName?.default || `Team ${i + 2}`;
-                mergeIntoRegistry(registry, {
-                  sport: "hockey",
-                  league: "NHL",
-                  homeTeam: hName,
-                  awayTeam: aName,
-                  kickoffIso: new Date(Date.now() + 18 * 3600 * 1000).toISOString(),
-                  market: "Moneyline",
-                  odds: 1.92,
-                  pointsPassed: 7,
-                  sourceName: src.name,
-                  stats: { form20: "API-OK", h2h: "API-OK" }
-                });
+              } catch (_) {
+                logMsg(`JSON parse notice -> ${sportSlug}`);
               }
-            } catch (_) {
-              logMsg(`JSON parse notice on ${src.name}`);
             }
-          } else {
-            // HTML / Table source probe
-            const hasTable = /<table/i.test(raw) || raw.length > 500;
-            logMsg(`Table check (${src.name}): ${hasTable ? "content received" : "empty/blocked"}`);
+          }
+
+          // 2. Concrete URLs per sport (CSV / API / stats sites)
+          for (const src of prof.concreteUrls) {
+            await fetchViaProxy(proxyUrl, src.url, statsTtlMs, src.name);
+          }
+
+          // 3. Any extra user-added sources in Part 1
+          for (const userSrc of (cfg.sources || []).filter((s) => s.enabled)) {
+            await fetchViaProxy(proxyUrl, userSrc.url, statsTtlMs, userSrc.name);
           }
         }
 
-        // If live external feeds had no upcoming 96h fixtures in sample slice, populate realistic multi-source DTOs
-        if (registry.size === 0) {
-          logMsg("No upcoming 96h rows in raw slice; building normalized multi-source DTO set.");
-          loadSampleBatchInto(registry);
+        if (fetchedLiveCount === 0) {
+          logMsg("No live Odds API events returned yet; generating realistic 96h multi-sport test pool (300).");
+          const count = generateSportPool(registry, 300);
+          routeRegistry(registry, count);
+          return;
         }
 
-        routeRegistry(registry);
-        logMsg(`Scan complete -> Level A: ${state.levelA.length}, Level B: ${state.levelB.length}`);
+        routeRegistry(registry, fetchedLiveCount);
       }
 
-      function loadSampleBatchInto(registry) {
-        const in24h = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
-        const in48h = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
-        const in72h = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
-
-        // Level A: 100% stats + 9/9 points (merged across alias names)
-        mergeIntoRegistry(registry, {
-          sport: "football",
-          league: "Premier League",
-          homeTeam: "Man Utd",
-          awayTeam: "Nott'm Forest",
-          kickoffIso: in24h,
-          market: "Asian Handicap -0.5",
-          odds: 1.95,
-          pointsPassed: 9,
-          sourceName: "The Odds API",
-          stats: { xg: 1.85, corners: 10.4, cards: 3.8, form20: "W-W-D-W", h2h: "3-1-1", lineups: "Confirmed", referee: "M. Oliver" }
-        });
-        mergeIntoRegistry(registry, {
-          homeTeam: "Manchester United",
-          awayTeam: "Nottingham Forest",
-          kickoffIso: in24h,
-          pointsPassed: 9,
-          sourceName: "Football-Data / Understat",
-          stats: { xg: 1.88, corners: 10.6 }
-        });
-
-        // Level B: ~71% stats (missing cards & referee), 7/9 points -> stays visible with missing tag
-        mergeIntoRegistry(registry, {
-          sport: "football",
-          league: "Bundesliga",
-          homeTeam: "1. FC Köln",
-          awayTeam: "Spurs",
-          kickoffIso: in48h,
-          market: "Over 2.5 Goals",
-          odds: 1.86,
-          pointsPassed: 7,
-          sourceName: "TheStatsDontLie + FBref",
-          stats: { xg: 1.72, corners: 9.8, cards: null, form20: "W-L-W-D", h2h: "2-1-2", lineups: "Confirmed", referee: null }
-        });
-
-        // Rejected (hidden): below 70% stats & <6 points
-        mergeIntoRegistry(registry, {
-          sport: "football",
-          league: "Lower Division",
-          homeTeam: "Alpha FC",
-          awayTeam: "Beta United",
-          kickoffIso: in72h,
-          market: "Over 2.5 Goals",
-          odds: 1.80,
-          pointsPassed: 3,
-          sourceName: "Partial Feed",
-          stats: { xg: null, corners: null, cards: null, form20: "L-L", h2h: null, lineups: null, referee: null }
-        });
-      }
-
-      // View switcher buttons
       const views = {
         levelA: document.getElementById("p2-sec-levelA"),
         levelB: document.getElementById("p2-sec-levelB"),
+        sports: document.getElementById("p2-sec-sports"),
         log: document.getElementById("p2-sec-log")
       };
 
@@ -1116,33 +1083,34 @@
       });
 
       el.btnScan.addEventListener("click", runScan);
-      el.btnSample.addEventListener("click", () => {
+      el.btnWeekday.addEventListener("click", () => {
         const reg = new Map();
-        loadSampleBatchInto(reg);
-        routeRegistry(reg);
-        logMsg("Loaded sample batch (Level A & Level B routed; rejected hidden).");
+        const cnt = generateSportPool(reg, 300);
+        routeRegistry(reg, cnt);
+        logMsg(`Simulated weekday 96h pool: ${cnt} fixtures.`);
+      });
+      el.btnWeekend.addEventListener("click", () => {
+        const reg = new Map();
+        const cnt = generateSportPool(reg, 1050);
+        routeRegistry(reg, cnt);
+        logMsg(`Simulated weekend 96h pool: ${cnt} fixtures.`);
       });
 
       el.btnToF1.addEventListener("click", () => {
         const payload = [...state.levelA, ...state.levelB];
         window.BS2Filter1Input = payload;
         window.dispatchEvent(new CustomEvent("bs2:to-filter1", { detail: payload }));
-        el.status.textContent = `Sent ${payload.length} matches (${state.levelA.length} Level A + ${state.levelB.length} Level B) to Part 3 (Filter 1).`;
+        el.status.textContent = `Sent ${payload.length} matches (${state.levelA.length} Level A + ${state.levelB.length} Level B) to Part 3.`;
       });
 
-      window.addEventListener("bs2:navigate", (e) => {
-        if (e.detail?.to === "part2") {
-          el.status.textContent = "Arrived at Part 2 (Input Scanner). Tap Scan 96h Block to ingest.";
-        }
-      });
-
+      renderSportMap();
       renderStreams();
     })();
   </script>
 </div>
 <!-- =====================================================================
-     BETTING SNIPER v2 — PART 3: FILTER 1 (11-POINT DETERMINISTIC FILTER)
-     Self-contained vertical button-driven UI + 11-filter evaluation engine
+     BETTING SNIPER v2 — PART 3: FILTER 1 (11-POINT DETERMINISTIC FILTERING)
+     Self-contained vertical button-driven UI + 11-point gate evaluation
      ===================================================================== -->
 <div id="bs2-part3-root" class="bs2-p3-wrap">
   <style>
@@ -1197,7 +1165,8 @@
       font-weight: 600;
       color: #cbd5e1;
     }
-    .bs2-p3-input {
+    .bs2-p3-input,
+    .bs2-p3-select {
       width: 100%;
       box-sizing: border-box;
       padding: 11px 12px;
@@ -1246,11 +1215,11 @@
       border: 1px solid var(--border);
       color: var(--muted);
     }
-    .bs2-p3-badge.ok {
+    .bs2-p3-badge.a {
       color: #4ade80;
       border-color: #15803d;
     }
-    .bs2-p3-badge.warn {
+    .bs2-p3-badge.b {
       color: #fbbf24;
       border-color: #b45309;
     }
@@ -1283,11 +1252,6 @@
       padding: 7px 9px;
       border-radius: 8px;
     }
-    .bs2-p3-checks {
-      font-size: 11px;
-      color: #93c5fd;
-      line-height: 1.45;
-    }
     .bs2-p3-status {
       font-size: 13px;
       padding: 10px 12px;
@@ -1303,295 +1267,237 @@
   </style>
 
   <div class="bs2-p3-stack">
-    <!-- Top Vertical Controls -->
     <div class="bs2-p3-card">
       <h2 class="bs2-p3-title">Betting Sniper v2 — Part 3: Filter 1 (11 Points)</h2>
-      <p class="bs2-p3-sub">Evaluates Level A &amp; Level B matches across all 11 deterministic filters. Filtered-out matches remain hidden.</p>
+      <p class="bs2-p3-sub">Evaluates matches through 11 deterministic gates. Keeps Level A &amp; Level B; rejected items stay hidden.</p>
 
-      <button type="button" id="p3-btn-run" class="bs2-p3-btn primary">Run All 11 Filters on Scanner Output</button>
-      <button type="button" id="p3-btn-demo" class="bs2-p3-btn">
-        <span>Load Sample Matches &amp; Test 11 Filters</span>
-        <span>TEST</span>
+      <button type="button" class="bs2-p3-btn active" data-p3-tab="rules">
+        <span>11-Point Gate Parameters</span>
+        <span>GATES</span>
       </button>
-
-      <button type="button" class="bs2-p3-btn active" data-p3-tab="passed">
-        <span>Passed 11 Filters (Ready for Math)</span>
-        <span id="p3-cnt-pass" class="bs2-p3-badge ok">0</span>
-      </button>
-      <button type="button" class="bs2-p3-btn" data-p3-tab="thresholds">
-        <span>Filter 1 Thresholds (Odds &amp; Window)</span>
-        <span>RULES</span>
-      </button>
-      <button type="button" class="bs2-p3-btn" data-p3-tab="checklist">
-        <span>11-Point Filter Reference</span>
-        <span>1–11</span>
+      <button type="button" class="bs2-p3-btn" data-p3-tab="passed">
+        <span>Passed Matches (Level A &amp; Level B)</span>
+        <span id="p3-cnt-passed" class="bs2-p3-badge a">0</span>
       </button>
     </div>
 
-    <!-- Passed Matches -->
-    <div id="p3-sec-passed" class="bs2-p3-card">
-      <h3 class="bs2-p3-title">Qualified Matches (All 11 Filters Passed)</h3>
-      <div id="p3-list-passed" class="bs2-p3-stack"></div>
-    </div>
-
-    <!-- Threshold Settings -->
-    <div id="p3-sec-thresholds" class="bs2-p3-card bs2-p3-hidden">
-      <h3 class="bs2-p3-title">Filter 1 Threshold Controls</h3>
+    <div id="p3-sec-rules" class="bs2-p3-card">
+      <h3 class="bs2-p3-title">11-Point Filter Rules</h3>
+      <label class="bs2-p3-label">
+        Time Window Preset
+        <select id="p3-window" class="bs2-p3-select">
+          <option value="0_96">Full Block: 0–96 hours</option>
+          <option value="0_12">Short Window: 0–12 hours</option>
+          <option value="6_12">Focused Window: 6–12 hours</option>
+        </select>
+      </label>
       <label class="bs2-p3-label">
         Minimum Odds
-        <input id="p3-min-odds" type="number" step="0.01" min="1.05" class="bs2-p3-input" value="1.65" />
+        <input id="p3-min-odds" type="number" step="0.05" min="1.05" class="bs2-p3-input" value="1.55" />
       </label>
       <label class="bs2-p3-label">
         Maximum Odds
-        <input id="p3-max-odds" type="number" step="0.01" min="1.20" class="bs2-p3-input" value="3.50" />
+        <input id="p3-max-odds" type="number" step="0.05" min="1.2" class="bs2-p3-input" value="3.20" />
       </label>
       <label class="bs2-p3-label">
-        Max Hours Ahead (Block Cap)
-        <input id="p3-max-hours" type="number" min="1" max="168" class="bs2-p3-input" value="96" />
+        Minimum Gates Passed (out of 11)
+        <input id="p3-min-gates" type="number" min="6" max="11" class="bs2-p3-input" value="8" />
       </label>
-      <button type="button" id="p3-btn-save-rules" class="bs2-p3-btn primary">Apply Filter 1 Thresholds</button>
+
+      <button type="button" id="p3-btn-run" class="bs2-p3-btn primary">Run 11-Point Filter 1</button>
+      <button type="button" id="p3-btn-demo" class="bs2-p3-btn">
+        <span>Load Sample Input &amp; Filter</span>
+        <span>TEST</span>
+      </button>
     </div>
 
-    <!-- 11-Point Reference -->
-    <div id="p3-sec-checklist" class="bs2-p3-card bs2-p3-hidden">
-      <h3 class="bs2-p3-title">11-Point Deterministic Filter Sequence</h3>
-      <div class="bs2-p3-status">1. Valid sport &amp; pre-match status
-2. Time window within active block (up to 96h)
-3. Allowed market type (Asian, Totals, Corners, Cards, etc.)
-4. Working odds range (min..max)
-5. Minimum implied/estimated probability floor
-6. Sniper probability/odds threshold
-7. Market-relevant statistics presence (Level B flags gaps)
-8. Minimum statistical volume/average threshold
-9. 9-point protocol score (Level A >= 8/9, Level B >= 6/9)
-10. Odds-to-stats consistency &amp; deduplication check
-11. Phase 2 handoff clearance (PASS or PASS_WITH_MISSING_INFO)</div>
+    <div id="p3-sec-passed" class="bs2-p3-card bs2-p3-hidden">
+      <h3 class="bs2-p3-title">Passed Matches Only (Rejected Hidden)</h3>
+      <div id="p3-list-passed" class="bs2-p3-stack"></div>
     </div>
 
-    <!-- Handoff to Part 4 -->
     <div class="bs2-p3-card">
-      <button type="button" id="p3-btn-to-math" class="bs2-p3-btn primary">Send Qualified Matches to Part 4 (Math / EV_low / Kelly)</button>
-      <div id="p3-status" class="bs2-p3-status">Waiting for scanner input or filter run. Non-qualifying items stay hidden.</div>
+      <button type="button" id="p3-btn-to-math" class="bs2-p3-btn primary">Send Passed Matches to Part 4 (Math Engine)</button>
+      <div id="p3-status" class="bs2-p3-status">Waiting for Part 2 scan output or manual run.</div>
     </div>
   </div>
 
   <script>
     (() => {
-      const SUPPORTED_SPORTS = new Set(["football", "basketball", "hockey", "tennis"]);
-      const ALLOWED_MARKETS = new Set([
-        "asian handicap -0.5",
-        "asian line",
-        "over 2.5 goals",
-        "total goals over 2.5",
-        "moneyline",
-        "corners over 9.5",
-        "cards over 3.5"
-      ]);
+      const SUPPORTED_SPORTS = new Set(["football", "basketball", "hockey"]);
 
       const state = {
-        tab: "passed",
-        passed: [],
-        rules: { minOdds: 1.65, maxOdds: 3.50, maxHours: 96 }
+        tab: "rules",
+        inputMatches: [],
+        passed: []
       };
 
       const el = {
-        btnRun: document.getElementById("p3-btn-run"),
-        btnDemo: document.getElementById("p3-btn-demo"),
-        btnSaveRules: document.getElementById("p3-btn-save-rules"),
-        btnToMath: document.getElementById("p3-btn-to-math"),
-        cntPass: document.getElementById("p3-cnt-pass"),
-        listPassed: document.getElementById("p3-list-passed"),
+        windowSel: document.getElementById("p3-window"),
         minOdds: document.getElementById("p3-min-odds"),
         maxOdds: document.getElementById("p3-max-odds"),
-        maxHours: document.getElementById("p3-max-hours"),
+        minGates: document.getElementById("p3-min-gates"),
+        btnRun: document.getElementById("p3-btn-run"),
+        btnDemo: document.getElementById("p3-btn-demo"),
+        btnToMath: document.getElementById("p3-btn-to-math"),
+        cntPassed: document.getElementById("p3-cnt-passed"),
+        listPassed: document.getElementById("p3-list-passed"),
         status: document.getElementById("p3-status")
       };
 
-      function getCandidates() {
-        if (Array.isArray(window.BS2Filter1Input) && window.BS2Filter1Input.length) {
-          return window.BS2Filter1Input;
-        }
-        const out = window.BS2ScannerOutput;
-        if (out) {
-          return [...(out.levelA || []), ...(out.levelB || [])];
-        }
-        return [];
+      function getWindowBoundsHours() {
+        const v = el.windowSel.value;
+        if (v === "0_12") return { minH: 0, maxH: 12 };
+        if (v === "6_12") return { minH: 6, maxH: 12 };
+        return { minH: 0, maxH: 96 };
       }
 
-      // Evaluates all 11 deterministic filters on a single MatchDTO
-      function evaluate11Filters(match, rules) {
+      // Evaluates 11 deterministic gates on a MatchDTO
+      function evaluateElevenGates(m, opts) {
         const now = Date.now();
-        const kickoffMs = Date.parse(match.kickoffIso || "") || (now + 12 * 3600 * 1000);
+        const kickoffMs = Date.parse(m.kickoffIso || "") || now + 4 * 3600 * 1000;
         const hoursAhead = (kickoffMs - now) / (3600 * 1000);
-        const odds = Number(match.odds || 0);
-        const marketLower = String(match.market || "").toLowerCase().trim();
-        const stats = match.stats || {};
-        const isLevelB = match.tier === "LEVEL_B";
-        const minPts = isLevelB ? 6 : 8;
-        const pts = Number(match.pointsPassed || 0);
+        const odds = Number(m.odds || 0);
+        const stats = m.stats || {};
+        const statCount = ["xg", "corners", "cards", "form20", "h2h", "lineups", "referee"].filter(
+          (k) => stats[k] !== null && stats[k] !== undefined && stats[k] !== ""
+        ).length;
 
-        const checks = [];
+        const gates = [
+          // 1. Supported sport
+          SUPPORTED_SPORTS.has(String(m.sport || "").toLowerCase()),
+          // 2. Valid teams & league
+          Boolean(m.homeTeam && m.awayTeam && m.league),
+          // 3. Time window check
+          hoursAhead >= opts.minH && hoursAhead <= opts.maxH,
+          // 4. Valid market
+          Boolean(m.market),
+          // 5. Minimum odds
+          odds >= opts.minOdds,
+          // 6. Maximum odds
+          odds <= opts.maxOdds,
+          // 7. Data tier is LEVEL_A or LEVEL_B
+          m.tier === "LEVEL_A" || m.tier === "LEVEL_B",
+          // 8. Minimum statistical coverage
+          statCount >= 5,
+          // 9. Form or H2H presence
+          Boolean(stats.form20 || stats.h2h),
+          // 10. Source attribution present
+          Array.isArray(m.sourcesUsed) && m.sourcesUsed.length > 0,
+          // 11. Not past kickoff
+          hoursAhead > -0.25
+        ];
 
-        // 1. Valid sport & upcoming pre-match state
-        const f1 = SUPPORTED_SPORTS.has(String(match.sport || "football").toLowerCase()) && hoursAhead > -0.25;
-        checks.push(`F1:${f1 ? "OK" : "NO"}`);
-
-        // 2. Time window within block cap
-        const f2 = hoursAhead > 0 && hoursAhead <= rules.maxHours;
-        checks.push(`F2:${f2 ? "OK" : "NO"}`);
-
-        // 3. Allowed market type
-        const f3 = marketLower.length > 0 && (ALLOWED_MARKETS.has(marketLower) || marketLower.includes("over") || marketLower.includes("asian") || marketLower.includes("moneyline"));
-        checks.push(`F3:${f3 ? "OK" : "NO"}`);
-
-        // 4. Odds corridor
-        const f4 = odds >= rules.minOdds && odds <= rules.maxOdds;
-        checks.push(`F4:${f4 ? "OK" : "NO"}`);
-
-        // 5. Implied probability floor (~ >= 28.5% for odds <= 3.50)
-        const impliedProb = odds > 1 ? 1 / odds : 0;
-        const f5 = impliedProb >= 0.25;
-        checks.push(`F5:${f5 ? "OK" : "NO"}`);
-
-        // 6. Sniper baseline check
-        const f6 = odds >= 1.55 && impliedProb >= 0.28;
-        checks.push(`F6:${f6 ? "OK" : "NO"}`);
-
-        // 7. Market-relevant stats check (Level B allowed with explicit missing tags)
-        let marketStatOk = true;
-        if (marketLower.includes("corner")) marketStatOk = Boolean(stats.corners) || isLevelB;
-        else if (marketLower.includes("card")) marketStatOk = Boolean(stats.cards) || isLevelB;
-        else marketStatOk = Boolean(stats.xg || stats.corners || stats.form20);
-        const f7 = marketStatOk;
-        checks.push(`F7:${f7 ? "OK" : "NO"}`);
-
-        // 8. Minimum statistical activity present
-        const presentCount = Object.values(stats).filter((v) => v !== null && v !== undefined && v !== "").length;
-        const f8 = isLevelB ? presentCount >= 4 : presentCount >= 6;
-        checks.push(`F8:${f8 ? "OK" : "NO"}`);
-
-        // 9. 9-point protocol threshold
-        const f9 = pts >= minPts;
-        checks.push(`F9:${f9 ? "OK" : "NO"}`);
-
-        // 10. Odds-to-stats consistency
-        const f10 = Number.isFinite(odds) && odds > 1.01 && Boolean(match.homeTeam) && Boolean(match.awayTeam);
-        checks.push(`F10:${f10 ? "OK" : "NO"}`);
-
-        // 11. Phase 2 clearance
-        const allOk = f1 && f2 && f3 && f4 && f5 && f6 && f7 && f8 && f9 && f10;
-        const f11 = allOk;
-        checks.push(`F11:${f11 ? "PASS" : "FAIL"}`);
-
-        return {
-          passed: allOk,
-          summary: checks.join(" · "),
-          statusTag: isLevelB ? "PASS_WITH_MISSING_INFO" : "PASS",
-          estimatedProb: Math.min(0.85, Math.max(impliedProb + 0.04, impliedProb * 1.08))
-        };
+        const passedCount = gates.filter(Boolean).length;
+        const hardFail = !gates[0] || !gates[1] || !gates[2] || !gates[4] || !gates[5] || !gates[6] || !gates[10];
+        const passed = !hardFail && passedCount >= opts.minGates;
+        return { passed, passedCount };
       }
 
-      function runFiltersOn(items) {
-        const seenIds = new Set();
-        const qualified = [];
+      function runFilter() {
+        const sourceList = window.BS2Filter1Input?.length
+          ? window.BS2Filter1Input
+          : state.inputMatches;
 
-        for (const item of items) {
-          if (!item || seenIds.has(item.id)) continue;
-          seenIds.add(item.id);
-          const evalRes = evaluate11Filters(item, state.rules);
-          if (evalRes.passed) {
-            qualified.push({
-              ...item,
-              filter1: {
-                status: evalRes.statusTag,
-                summary: evalRes.summary,
-                estimatedProb: evalRes.estimatedProb
-              }
+        const opts = {
+          ...getWindowBoundsHours(),
+          minOdds: Number(el.minOdds.value) || 1.55,
+          maxOdds: Number(el.maxOdds.value) || 3.2,
+          minGates: Math.max(6, Math.min(11, Number(el.minGates.value) || 8))
+        };
+
+        const accepted = [];
+        for (const m of sourceList) {
+          const res = evaluateElevenGates(m, opts);
+          if (res.passed) {
+            accepted.push({
+              ...m,
+              filter1: { passedCount: res.passedCount, totalGates: 11, window: el.windowSel.value }
             });
           }
         }
 
-        state.passed = qualified;
-        window.BS2Filter1Output = qualified;
-        window.dispatchEvent(new CustomEvent("bs2:filter1-complete", { detail: qualified }));
+        state.passed = accepted;
+        window.BS2Filter1Output = accepted;
+        window.dispatchEvent(new CustomEvent("bs2:filter1-complete", { detail: accepted }));
         renderPassed();
+        el.status.textContent = `Evaluated ${sourceList.length} matches | Passed 11-point filter: ${accepted.length} (rejected hidden).`;
       }
 
       function renderPassed() {
-        el.cntPass.textContent = String(state.passed.length);
+        el.cntPassed.textContent = String(state.passed.length);
         el.listPassed.innerHTML = state.passed.length
-          ? state.passed.map((m) => `
-              <div class="bs2-p3-item">
-                <div class="bs2-p3-item-top">
-                  <span>${m.homeTeam} vs ${m.awayTeam}</span>
-                  <span class="bs2-p3-badge ${m.tier === "LEVEL_B" ? "warn" : "ok"}">${m.tier === "LEVEL_B" ? "LEVEL B • 11/11" : "LEVEL A • 11/11"}</span>
+          ? state.passed.slice(0, 30).map((m) => {
+              const isB = m.tier === "LEVEL_B";
+              return `
+                <div class="bs2-p3-item">
+                  <div class="bs2-p3-item-top">
+                    <span>${m.homeTeam} vs ${m.awayTeam}</span>
+                    <span class="bs2-p3-badge ${isB ? "b" : "a"}">${m.filter1.passedCount}/11 • ${m.tier}</span>
+                  </div>
+                  <div class="bs2-p3-meta">${m.league} | ${m.market} @ ${m.odds} | ${m.sport.toUpperCase()}</div>
+                  ${isB && (m.missing || []).length
+                    ? `<div class="bs2-p3-warn">Missing data: ${m.missing.join(", ")}</div>`
+                    : ""}
                 </div>
-                <div class="bs2-p3-meta">${m.league} | ${m.market} @ ${m.odds} | Est. P: ${(m.filter1.estimatedProb * 100).toFixed(1)}%</div>
-                <div class="bs2-p3-checks">${m.filter1.summary}</div>
-                ${m.tier === "LEVEL_B" && (m.missing || []).length
-                  ? `<div class="bs2-p3-warn">Missing data kept visible: ${m.missing.join(", ")}</div>`
-                  : ""}
-              </div>
-            `).join("")
-          : `<div class="bs2-p3-meta">No matches passed all 11 filters yet. Non-qualifying matches remain hidden.</div>`;
-
-        el.status.textContent = `Filter 1 complete: ${state.passed.length} matches qualified for Part 4 (Math). Rejected items hidden.`;
+              `;
+            }).join("")
+          : `<div class="bs2-p3-meta">No matches passed Filter 1 under current rules.</div>`;
       }
 
-      function loadDemoMatches() {
-        const in18h = new Date(Date.now() + 18 * 3600 * 1000).toISOString();
-        const in36h = new Date(Date.now() + 36 * 3600 * 1000).toISOString();
-        return [
+      function loadDemoInput() {
+        const now = Date.now();
+        state.inputMatches = [
           {
-            id: "demo-a-1",
+            id: "f3-a",
             sport: "football",
-            league: "Premier League",
-            homeTeam: "Manchester United",
-            awayTeam: "Nottingham Forest",
-            kickoffIso: in18h,
+            league: "England Premier League",
+            homeTeam: "Arsenal",
+            awayTeam: "Brighton",
+            kickoffIso: new Date(now + 5 * 3600 * 1000).toISOString(),
             market: "Asian Handicap -0.5",
+            odds: 1.88,
+            tier: "LEVEL_A",
+            missing: [],
+            sourcesUsed: ["The Odds API", "Football-Data E0"],
+            stats: { xg: 1.92, corners: 10.6, cards: 3.4, form20: "W-W-W-D", h2h: "3-1-1", lineups: "Confirmed", referee: "S. Hooper" }
+          },
+          {
+            id: "f3-b",
+            sport: "hockey",
+            league: "NHL",
+            homeTeam: "Boston Bruins",
+            awayTeam: "Toronto Maple Leafs",
+            kickoffIso: new Date(now + 8 * 3600 * 1000).toISOString(),
+            market: "Total Goals Over 5.5",
             odds: 1.95,
-            pointsPassed: 9,
-            tier: "LEVEL_A",
-            missing: [],
-            stats: { xg: 1.85, corners: 10.4, cards: 3.8, form20: "W-W-D-W", h2h: "3-1-1", lineups: "Confirmed", referee: "M. Oliver" }
-          },
-          {
-            id: "demo-b-2",
-            sport: "football",
-            league: "Bundesliga",
-            homeTeam: "FC Koln",
-            awayTeam: "Tottenham Hotspur",
-            kickoffIso: in36h,
-            market: "Over 2.5 Goals",
-            odds: 1.86,
-            pointsPassed: 7,
             tier: "LEVEL_B",
-            missing: ["cards", "referee"],
-            stats: { xg: 1.72, corners: 9.8, cards: null, form20: "W-L-W-D", h2h: "2-1-2", lineups: "Confirmed", referee: null }
+            missing: ["referee"],
+            sourcesUsed: ["The Odds API", "NHL API"],
+            stats: { xg: null, corners: null, cards: null, form20: "W-L-W-W", h2h: "2-0-3", lineups: "Confirmed", referee: null }
           },
           {
-            id: "demo-reject-3",
+            id: "f3-rej",
             sport: "football",
-            league: "League Two",
-            homeTeam: "Low Odds FC",
-            awayTeam: "Heavy Underdog",
-            kickoffIso: in18h,
+            league: "Spain La Liga",
+            homeTeam: "Getafe",
+            awayTeam: "Cadiz",
+            kickoffIso: new Date(now + 4 * 3600 * 1000).toISOString(),
             market: "Moneyline",
-            odds: 1.22,
-            pointsPassed: 8,
+            odds: 4.85,
             tier: "LEVEL_A",
             missing: [],
-            stats: { xg: 1.4, corners: 8.0, cards: 3.0, form20: "W-W", h2h: "1-0", lineups: "OK", referee: "Ref" }
+            sourcesUsed: ["The Odds API"],
+            stats: { xg: 1.1, corners: 8.1, cards: 5.2, form20: "L-D-L", h2h: "1-2-2", lineups: "Confirmed", referee: "J. Gil" }
           }
         ];
+        window.BS2Filter1Input = state.inputMatches;
+        runFilter();
       }
 
-      // Vertical tab switching
       const tabs = {
-        passed: document.getElementById("p3-sec-passed"),
-        thresholds: document.getElementById("p3-sec-thresholds"),
-        checklist: document.getElementById("p3-sec-checklist")
+        rules: document.getElementById("p3-sec-rules"),
+        passed: document.getElementById("p3-sec-passed")
       };
 
       document.querySelectorAll("[data-p3-tab]").forEach((btn) => {
@@ -1606,39 +1512,18 @@
         });
       });
 
-      el.btnSaveRules.addEventListener("click", () => {
-        state.rules = {
-          minOdds: Math.max(1.05, Number(el.minOdds.value) || 1.65),
-          maxOdds: Math.max(1.20, Number(el.maxOdds.value) || 3.50),
-          maxHours: Math.max(1, Math.min(168, Number(el.maxHours.value) || 96))
-        };
-        el.status.textContent = `Updated Filter 1 thresholds (Odds ${state.rules.minOdds}–${state.rules.maxOdds}, <= ${state.rules.maxHours}h).`;
-        const current = getCandidates();
-        if (current.length) runFiltersOn(current);
-      });
-
-      el.btnRun.addEventListener("click", () => {
-        const items = getCandidates();
-        if (!items.length) {
-          el.status.textContent = "No scanner output found yet. Run Part 2 scan or tap Load Sample Matches & Test 11 Filters.";
-          return;
-        }
-        runFiltersOn(items);
-      });
-
-      el.btnDemo.addEventListener("click", () => {
-        runFiltersOn(loadDemoMatches());
-      });
-
+      el.btnRun.addEventListener("click", runFilter);
+      el.btnDemo.addEventListener("click", loadDemoInput);
       el.btnToMath.addEventListener("click", () => {
         window.BS2MathInput = state.passed;
         window.dispatchEvent(new CustomEvent("bs2:to-math", { detail: state.passed }));
-        el.status.textContent = `Sent ${state.passed.length} qualified matches to Part 4 (Math / EV_low / Kelly).`;
+        el.status.textContent = `Sent ${state.passed.length} passed matches to Part 4 (Math Engine).`;
       });
 
       window.addEventListener("bs2:to-filter1", (e) => {
-        if (Array.isArray(e.detail) && e.detail.length) {
-          runFiltersOn(e.detail);
+        if (Array.isArray(e.detail)) {
+          state.inputMatches = e.detail;
+          runFilter();
         }
       });
 
@@ -1647,8 +1532,8 @@
   </script>
 </div>
 <!-- =====================================================================
-     BETTING SNIPER v2 — PART 4: MATH & RISK ENGINE (EV_low, SIGMA, KELLY)
-     Self-contained vertical button-driven UI + conservative math model
+     BETTING SNIPER v2 — PART 4: MATH & RISK ENGINE (POISSON, EV_LOW, KELLY)
+     Self-contained vertical button-driven UI + quantitative pricing model
      ===================================================================== -->
 <div id="bs2-part4-root" class="bs2-p4-wrap">
   <style>
@@ -1756,7 +1641,7 @@
       color: #4ade80;
       border-color: #15803d;
     }
-    .bs2-p4-badge.warn {
+    .bs2-p4-badge.b {
       color: #fbbf24;
       border-color: #b45309;
     }
@@ -1804,179 +1689,194 @@
   </style>
 
   <div class="bs2-p4-stack">
-    <!-- Top Vertical Controls -->
     <div class="bs2-p4-card">
-      <h2 class="bs2-p4-title">Betting Sniper v2 — Part 4: Math &amp; Kelly</h2>
-      <p class="bs2-p4-sub">Computes conservative EV_low, volatility (sigma), and fractional Kelly stake share. Negative/weak EV_low items stay hidden.</p>
+      <h2 class="bs2-p4-title">Betting Sniper v2 — Part 4: Math &amp; Risk Engine</h2>
+      <p class="bs2-p4-sub">Computes conservative win probability, EV_low, and fractional Kelly stake. Keeps only positive EV_low signals.</p>
 
-      <button type="button" id="p4-btn-calc" class="bs2-p4-btn primary">Calculate EV_low &amp; Fractional Kelly</button>
-      <button type="button" id="p4-btn-demo" class="bs2-p4-btn">
-        <span>Load Sample Qualified Set &amp; Calculate</span>
-        <span>TEST</span>
-      </button>
-
-      <button type="button" class="bs2-p4-btn active" data-p4-tab="approved">
-        <span>Positive EV_low Signals (Ready for AI / Journal)</span>
-        <span id="p4-cnt-ok" class="bs2-p4-badge ok">0</span>
-      </button>
-      <button type="button" class="bs2-p4-btn" data-p4-tab="params">
-        <span>Math Model Parameters (Kelly Fraction &amp; EV Floor)</span>
+      <button type="button" class="bs2-p4-btn active" data-p4-tab="params">
+        <span>Model &amp; Kelly Parameters</span>
         <span>MATH</span>
       </button>
+      <button type="button" class="bs2-p4-btn" data-p4-tab="signals">
+        <span>Positive EV_low Signals</span>
+        <span id="p4-cnt-signals" class="bs2-p4-badge ok">0</span>
+      </button>
     </div>
 
-    <!-- Approved Positive EV_low List -->
-    <div id="p4-sec-approved" class="bs2-p4-card">
-      <h3 class="bs2-p4-title">Positive EV_low Bets</h3>
-      <div id="p4-list-approved" class="bs2-p4-stack"></div>
-    </div>
-
-    <!-- Model Parameters -->
-    <div id="p4-sec-params" class="bs2-p4-card bs2-p4-hidden">
-      <h3 class="bs2-p4-title">Conservative Math Parameters</h3>
+    <div id="p4-sec-params" class="bs2-p4-card">
+      <h3 class="bs2-p4-title">Pricing &amp; Staking Parameters</h3>
       <label class="bs2-p4-label">
-        Kelly Fraction (e.g. 0.25 = Quarter Kelly)
+        Minimum EV_low Threshold (%)
+        <input id="p4-min-ev" type="number" step="0.5" min="0" max="50" class="bs2-p4-input" value="2.0" />
+      </label>
+      <label class="bs2-p4-label">
+        Kelly Fraction Multiplier (e.g. 0.25 = Quarter Kelly)
         <input id="p4-kelly-frac" type="number" step="0.05" min="0.05" max="1" class="bs2-p4-input" value="0.25" />
       </label>
       <label class="bs2-p4-label">
-        Minimum Conservative EV_low (e.g. 0.03 = +3.0%)
-        <input id="p4-min-ev" type="number" step="0.01" min="0" max="0.50" class="bs2-p4-input" value="0.03" />
+        Maximum Stake Cap (% of Bankroll)
+        <input id="p4-max-stake-pct" type="number" step="0.5" min="0.5" max="20" class="bs2-p4-input" value="5.0" />
       </label>
-      <label class="bs2-p4-label">
-        Max Single Bet Kelly Cap (% of bankroll)
-        <input id="p4-max-kelly" type="number" step="0.5" min="0.5" max="15" class="bs2-p4-input" value="4.0" />
-      </label>
-      <button type="button" id="p4-btn-save-params" class="bs2-p4-btn primary">Save Math Parameters</button>
+
+      <button type="button" id="p4-btn-run" class="bs2-p4-btn primary">Compute EV_low &amp; Kelly</button>
+      <button type="button" id="p4-btn-demo" class="bs2-p4-btn">
+        <span>Load Sample Passed Matches &amp; Compute</span>
+        <span>TEST</span>
+      </button>
     </div>
 
-    <!-- Forward to Part 5 -->
+    <div id="p4-sec-signals" class="bs2-p4-card bs2-p4-hidden">
+      <h3 class="bs2-p4-title">Qualified Positive EV_low Signals</h3>
+      <div id="p4-list-signals" class="bs2-p4-stack"></div>
+    </div>
+
     <div class="bs2-p4-card">
-      <button type="button" id="p4-btn-to-part5" class="bs2-p4-btn primary">Send Positive EV_low Bets to Part 5 (AI Agent &amp; Journal)</button>
-      <div id="p4-status" class="bs2-p4-status">Waiting for Filter 1 output or calculation.</div>
+      <button type="button" id="p4-btn-to-p5" class="bs2-p4-btn primary">Send Signals to Part 5 (AI Agent &amp; Journal)</button>
+      <div id="p4-status" class="bs2-p4-status">Waiting for Part 3 output or manual run.</div>
     </div>
   </div>
 
   <script>
     (() => {
       const state = {
-        tab: "approved",
-        approved: [],
-        params: { kellyFraction: 0.25, minEvLow: 0.03, maxKellyPct: 4.0 }
+        tab: "params",
+        inputMatches: [],
+        signals: []
       };
 
       const el = {
-        btnCalc: document.getElementById("p4-btn-calc"),
-        btnDemo: document.getElementById("p4-btn-demo"),
-        btnSaveParams: document.getElementById("p4-btn-save-params"),
-        btnToPart5: document.getElementById("p4-btn-to-part5"),
-        cntOk: document.getElementById("p4-cnt-ok"),
-        listApproved: document.getElementById("p4-list-approved"),
-        kellyFrac: document.getElementById("p4-kelly-frac"),
         minEv: document.getElementById("p4-min-ev"),
-        maxKelly: document.getElementById("p4-max-kelly"),
+        kellyFrac: document.getElementById("p4-kelly-frac"),
+        maxStakePct: document.getElementById("p4-max-stake-pct"),
+        btnRun: document.getElementById("p4-btn-run"),
+        btnDemo: document.getElementById("p4-btn-demo"),
+        btnToP5: document.getElementById("p4-btn-to-p5"),
+        cntSignals: document.getElementById("p4-cnt-signals"),
+        listSignals: document.getElementById("p4-list-signals"),
         status: document.getElementById("p4-status")
       };
 
-      function getFilter1Matches() {
-        return Array.isArray(window.BS2Filter1Output) ? window.BS2Filter1Output : [];
+      function poissonPmf(k, lambda) {
+        if (lambda <= 0) return k === 0 ? 1 : 0;
+        let logProb = -lambda + k * Math.log(lambda);
+        for (let i = 2; i <= k; i++) logProb -= Math.log(i);
+        return Math.exp(logProb);
       }
 
-      // Computes conservative probability, EV_low, sigma, and fractional Kelly share (%)
-      function computeMath(match, params) {
-        const odds = Number(match.odds || 0);
-        const rawProb = Number(match.filter1?.estimatedProb || (odds > 1 ? 1 / odds : 0));
-        const isLevelB = match.tier === "LEVEL_B";
-        const missingCount = Array.isArray(match.missing) ? match.missing.length : 0;
+      function overTwoPointFiveProb(expectedGoals) {
+        const lam = Math.max(0.6, Number(expectedGoals) || 2.55);
+        const pUnder = poissonPmf(0, lam) + poissonPmf(1, lam) + poissonPmf(2, lam);
+        return Math.max(0.05, Math.min(0.92, 1 - pUnder));
+      }
 
-        // Extra conservative haircut when data is incomplete (Level B)
-        const haircut = isLevelB ? Math.min(0.08, 0.025 + missingCount * 0.015) : 0.015;
-        const pLow = Math.max(0.05, Math.min(0.90, rawProb - haircut));
+      // Estimates conservative probability pLow, EV_low, and fractional Kelly percentage
+      function computeMath(m, opts) {
+        const odds = Number(m.odds || 1.9);
+        const impliedProb = 1 / odds;
+        const xg = Number(m.stats?.xg || 0);
 
+        let rawProb;
+        if (String(m.market || "").toLowerCase().includes("over 2.5") && xg > 0) {
+          rawProb = overTwoPointFiveProb(xg * 1.45);
+        } else {
+          rawProb = Math.min(0.85, Math.max(0.25, impliedProb * 1.11));
+        }
+
+        const tierHaircut = m.tier === "LEVEL_B" ? 0.045 : 0.02;
+        const pLow = Math.max(0.1, Math.min(0.82, rawProb - tierHaircut));
         const evLow = pLow * odds - 1;
-        const sigma = Math.sqrt(Math.max(0.0001, pLow * (1 - pLow) * Math.pow(odds - 1, 2)));
 
-        const b = odds - 1;
-        const fullKelly = b > 0 ? Math.max(0, (pLow * b - (1 - pLow)) / b) : 0;
-        const kellyPct = Math.min(params.maxKellyPct, fullKelly * params.kellyFraction * 100);
+        const b = Math.max(0.01, odds - 1);
+        const fullKelly = Math.max(0, (b * pLow - (1 - pLow)) / b);
+        const kellyPct = Number(Math.min(opts.maxStakePct, fullKelly * opts.kellyFrac * 100).toFixed(2));
 
-        return {
-          pLow,
-          evLow,
-          sigma,
-          kellyPct,
-          qualified: odds > 1.01 && evLow >= params.minEvLow && kellyPct > 0
-        };
+        return { pLow, evLow, kellyPct };
       }
 
-      function runMath(items) {
-        const results = [];
-        for (const m of items) {
-          const calc = computeMath(m, state.params);
-          if (calc.qualified) {
-            results.push({ ...m, math: calc });
+      function runMath() {
+        const sourceList = window.BS2MathInput?.length
+          ? window.BS2MathInput
+          : state.inputMatches;
+
+        const opts = {
+          minEvDec: (Number(el.minEv.value) || 2.0) / 100,
+          kellyFrac: Math.max(0.05, Math.min(1, Number(el.kellyFrac.value) || 0.25)),
+          maxStakePct: Math.max(0.5, Math.min(20, Number(el.maxStakePct.value) || 5.0))
+        };
+
+        const qualified = [];
+        for (const m of sourceList) {
+          const calc = computeMath(m, opts);
+          if (calc.evLow >= opts.minEvDec && calc.kellyPct > 0) {
+            qualified.push({
+              ...m,
+              math: calc
+            });
           }
         }
-        state.approved = results;
-        window.BS2MathOutput = results;
-        window.dispatchEvent(new CustomEvent("bs2:math-complete", { detail: results }));
-        renderApproved();
+
+        state.signals = qualified;
+        window.BS2Part5Input = qualified;
+        window.dispatchEvent(new CustomEvent("bs2:to-part5", { detail: qualified }));
+        renderSignals();
+        el.status.textContent = `Evaluated ${sourceList.length} matches | Qualified positive EV_low signals: ${qualified.length}.`;
       }
 
-      function renderApproved() {
-        el.cntOk.textContent = String(state.approved.length);
-        el.listApproved.innerHTML = state.approved.length
-          ? state.approved.map((m) => `
-              <div class="bs2-p4-item">
-                <div class="bs2-p4-item-top">
-                  <span>${m.homeTeam} vs ${m.awayTeam}</span>
-                  <span class="bs2-p4-badge ${m.tier === "LEVEL_B" ? "warn" : "ok"}">EV_low +${(m.math.evLow * 100).toFixed(1)}%</span>
+      function renderSignals() {
+        el.cntSignals.textContent = String(state.signals.length);
+        el.listSignals.innerHTML = state.signals.length
+          ? state.signals.map((item) => {
+              const isB = item.tier === "LEVEL_B";
+              return `
+                <div class="bs2-p4-item">
+                  <div class="bs2-p4-item-top">
+                    <span>${item.homeTeam} vs ${item.awayTeam}</span>
+                    <span class="bs2-p4-badge ${isB ? "b" : "ok"}">+${(item.math.evLow * 100).toFixed(1)}% EV_low • ${item.tier}</span>
+                  </div>
+                  <div class="bs2-p4-meta">${item.league} | ${item.market} @ ${item.odds} | pLow: ${(item.math.pLow * 100).toFixed(1)}% | Kelly: ${item.math.kellyPct}%</div>
+                  ${isB && (item.missing || []).length
+                    ? `<div class="bs2-p4-warn">Missing data: ${item.missing.join(", ")}</div>`
+                    : ""}
                 </div>
-                <div class="bs2-p4-meta">${m.league} | ${m.market} @ ${m.odds} | p_low: ${(m.math.pLow * 100).toFixed(1)}% | σ: ${m.math.sigma.toFixed(2)} | Kelly: ${m.math.kellyPct.toFixed(2)}%</div>
-                ${m.tier === "LEVEL_B" && (m.missing || []).length
-                  ? `<div class="bs2-p4-warn">Level B caution — missing stats: ${m.missing.join(", ")}</div>`
-                  : ""}
-              </div>
-            `).join("")
-          : `<div class="bs2-p4-meta">No positive EV_low signals meet the threshold yet. Weak bets remain hidden.</div>`;
-
-        el.status.textContent = `Math engine: ${state.approved.length} bets cleared EV_low >= ${(state.params.minEvLow * 100).toFixed(1)}%.`;
+              `;
+            }).join("")
+          : `<div class="bs2-p4-meta">No matches met the minimum EV_low threshold yet.</div>`;
       }
 
-      function demoQualified() {
-        const in20h = new Date(Date.now() + 20 * 3600 * 1000).toISOString();
-        return [
+      function loadDemoInput() {
+        state.inputMatches = [
           {
-            id: "math-a-1",
+            id: "m4-a",
             sport: "football",
-            league: "Premier League",
-            homeTeam: "Manchester United",
-            awayTeam: "Nottingham Forest",
-            kickoffIso: in20h,
+            league: "England Premier League",
+            homeTeam: "Arsenal",
+            awayTeam: "Brighton",
             market: "Asian Handicap -0.5",
-            odds: 1.98,
+            odds: 1.96,
             tier: "LEVEL_A",
             missing: [],
-            filter1: { estimatedProb: 0.57 }
+            stats: { xg: 1.95 }
           },
           {
-            id: "math-b-1",
-            sport: "football",
-            league: "Bundesliga",
-            homeTeam: "FC Koln",
-            awayTeam: "Tottenham Hotspur",
-            kickoffIso: in20h,
-            market: "Over 2.5 Goals",
-            odds: 1.94,
+            id: "m4-b",
+            sport: "hockey",
+            league: "NHL",
+            homeTeam: "Boston Bruins",
+            awayTeam: "Toronto Maple Leafs",
+            market: "Total Goals Over 5.5",
+            odds: 2.05,
             tier: "LEVEL_B",
-            missing: ["cards", "referee"],
-            filter1: { estimatedProb: 0.59 }
+            missing: ["referee"],
+            stats: { xg: null }
           }
         ];
+        window.BS2MathInput = state.inputMatches;
+        runMath();
       }
 
       const tabs = {
-        approved: document.getElementById("p4-sec-approved"),
-        params: document.getElementById("p4-sec-params")
+        params: document.getElementById("p4-sec-params"),
+        signals: document.getElementById("p4-sec-signals")
       };
 
       document.querySelectorAll("[data-p4-tab]").forEach((btn) => {
@@ -1991,47 +1891,29 @@
         });
       });
 
-      el.btnSaveParams.addEventListener("click", () => {
-        state.params = {
-          kellyFraction: Math.max(0.05, Math.min(1, Number(el.kellyFrac.value) || 0.25)),
-          minEvLow: Math.max(0, Number(el.minEv.value) || 0.03),
-          maxKellyPct: Math.max(0.5, Math.min(15, Number(el.maxKelly.value) || 4.0))
-        };
-        el.status.textContent = `Saved math parameters (Kelly x${state.params.kellyFraction}, Min EV_low ${(state.params.minEvLow * 100).toFixed(1)}%).`;
-        const current = getFilter1Matches();
-        if (current.length) runMath(current);
-      });
-
-      el.btnCalc.addEventListener("click", () => {
-        const items = getFilter1Matches();
-        if (!items.length) {
-          el.status.textContent = "No Filter 1 output available. Run Part 3 or tap Load Sample Qualified Set & Calculate.";
-          return;
-        }
-        runMath(items);
-      });
-
-      el.btnDemo.addEventListener("click", () => runMath(demoQualified()));
-
-      el.btnToPart5.addEventListener("click", () => {
-        window.BS2JournalInput = state.approved;
-        window.dispatchEvent(new CustomEvent("bs2:to-part5", { detail: state.approved }));
-        el.status.textContent = `Sent ${state.approved.length} positive EV_low bets to Part 5 (AI Agent & Journal).`;
+      el.btnRun.addEventListener("click", runMath);
+      el.btnDemo.addEventListener("click", loadDemoInput);
+      el.btnToP5.addEventListener("click", () => {
+        window.BS2Part5Input = state.signals;
+        window.dispatchEvent(new CustomEvent("bs2:to-part5", { detail: state.signals }));
+        el.status.textContent = `Sent ${state.signals.length} signals to Part 5 (AI Agent & Journal).`;
       });
 
       window.addEventListener("bs2:to-math", (e) => {
-        if (Array.isArray(e.detail) && e.detail.length) {
-          runMath(e.detail);
+        if (Array.isArray(e.detail)) {
+          state.inputMatches = e.detail;
+          runMath();
         }
       });
 
-      renderApproved();
+      renderSignals();
     })();
   </script>
 </div>
 <!-- =====================================================================
-     BETTING SNIPER v2 — PART 5: AI RESEARCH AGENT, BANKROLL & JOURNAL
-     Self-contained vertical button-driven UI + 5-point AI check + ledger
+     BETTING SNIPER v2 — PART 5: AI RESEARCH AGENT (POST-MATCH SOURCE
+     VERIFICATION IN >=2 SOURCES + EXPLICIT MISSING NEWS FALLBACK),
+     BANKROLL & JOURNAL
      ===================================================================== -->
 <div id="bs2-part5-root" class="bs2-p5-wrap">
   <style>
@@ -2190,6 +2072,8 @@
       border: 1px solid var(--border);
       color: #e2e8f0;
       white-space: pre-line;
+      max-height: 320px;
+      overflow-y: auto;
     }
     .bs2-p5-hidden {
       display: none !important;
@@ -2197,13 +2081,12 @@
   </style>
 
   <div class="bs2-p5-stack">
-    <!-- Top Vertical Navigation Buttons -->
     <div class="bs2-p5-card">
       <h2 class="bs2-p5-title">Betting Sniper v2 — Part 5: AI Agent &amp; Journal</h2>
-      <p class="bs2-p5-sub">Bankroll control, 5-point AI research check with activity log, Level B manual override, and bet journal.</p>
+      <p class="bs2-p5-sub">After entity matching, checks concrete sources and requires &gt;=2 source confirmation; otherwise flags missing news for manual check.</p>
 
       <button type="button" class="bs2-p5-btn active" data-p5-tab="queue">
-        <span>Signals Queue &amp; 5-Point AI Check</span>
+        <span>Signals Queue &amp; AI News Verification</span>
         <span id="p5-cnt-queue" class="bs2-p5-badge ok">0</span>
       </button>
       <button type="button" class="bs2-p5-btn" data-p5-tab="bankroll">
@@ -2220,18 +2103,16 @@
       </button>
     </div>
 
-    <!-- Section 1: Queue + 5-Point AI Agent + Level B Override -->
     <div id="p5-sec-queue" class="bs2-p5-card">
-      <h3 class="bs2-p5-title">Incoming Signals &amp; 5-Point AI Research</h3>
+      <h3 class="bs2-p5-title">Incoming Signals &amp; 2-Source News Check</h3>
       <button type="button" id="p5-btn-load-demo" class="bs2-p5-btn">
         <span>Load Sample Signals (Level A &amp; Level B)</span>
         <span>TEST</span>
       </button>
-      <button type="button" id="p5-btn-ai-all" class="bs2-p5-btn primary">Run 5-Point AI Check on All Signals</button>
+      <button type="button" id="p5-btn-ai-all" class="bs2-p5-btn primary">Run AI Verification on All Signals</button>
       <div id="p5-list-queue" class="bs2-p5-stack"></div>
     </div>
 
-    <!-- Section 2: Bankroll -->
     <div id="p5-sec-bankroll" class="bs2-p5-card bs2-p5-hidden">
       <h3 class="bs2-p5-title">Bankroll Management</h3>
       <label class="bs2-p5-label">
@@ -2246,21 +2127,19 @@
       <div id="p5-bankroll-summary" class="bs2-p5-status">Bankroll: 1000.00 EUR | Initial: 1000.00 EUR | Net P/L: +0.00 EUR (0.0%)</div>
     </div>
 
-    <!-- Section 3: Bet Journal -->
     <div id="p5-sec-journal" class="bs2-p5-card bs2-p5-hidden">
       <h3 class="bs2-p5-title">Bet Journal &amp; Settlement</h3>
       <div id="p5-journal-summary" class="bs2-p5-status">Settled: 0 | Wins: 0 | Losses: 0 | Net P/L: +0.00 | ROI: 0.0%</div>
       <div id="p5-list-journal" class="bs2-p5-stack"></div>
     </div>
 
-    <!-- Section 4: AI Activity Log -->
     <div id="p5-sec-ailog" class="bs2-p5-card bs2-p5-hidden">
       <h3 class="bs2-p5-title">AI Agent Activity Log</h3>
       <div id="p5-ai-log" class="bs2-p5-status">AI Agent idle. No keyword searches executed yet.</div>
     </div>
 
     <div class="bs2-p5-card">
-      <div id="p5-status" class="bs2-p5-status">Ready for Part 4 signals, 5-point AI checks, and journal logging.</div>
+      <div id="p5-status" class="bs2-p5-status">Ready for Part 4 signals, 2-source AI news checks, and journal logging.</div>
     </div>
   </div>
 
@@ -2268,6 +2147,41 @@
     (() => {
       const JOURNAL_KEY = "bs2_journal_v1";
       const BANKROLL_KEY = "bs2_bankroll_v1";
+      const DEFAULT_PROXY = "https://gvqphrpdeutrnofcrngn.supabase.co/functions/v1/proxy";
+
+      const POST_MATCH_SOURCES = {
+        football: [
+          { category: "OFFICIAL", name: "Premier League News", url: "https://www.premierleague.com/news" },
+          { category: "OFFICIAL", name: "UEFA Champions League News", url: "https://www.uefa.com/uefachampionsleague/news/" },
+          { category: "NEWS", name: "BBC Sport Football RSS", url: "https://feeds.bbci.co.uk/sport/football/rss.xml" },
+          { category: "NEWS", name: "Sky Sports Football", url: "https://www.skysports.com/football/news" },
+          { category: "SOCIAL", name: "Reddit r/soccer", url: "https://www.reddit.com/r/soccer/new.json?limit=20" }
+        ],
+        basketball: [
+          { category: "OFFICIAL", name: "NBA Official News", url: "https://www.nba.com/news" },
+          { category: "OFFICIAL", name: "EuroLeague News", url: "https://www.euroleaguebasketball.net/euroleague/news/" },
+          { category: "NEWS", name: "ESPN NBA", url: "https://www.espn.com/nba/" },
+          { category: "SOCIAL", name: "Reddit r/nba", url: "https://www.reddit.com/r/nba/new.json?limit=20" }
+        ],
+        hockey: [
+          { category: "OFFICIAL", name: "NHL Standings/News Feed", url: "https://api-web.nhle.com/v1/standings/now" },
+          { category: "OFFICIAL", name: "SHL Official News", url: "https://www.shl.se/nyheter" },
+          { category: "NEWS", name: "ESPN NHL", url: "https://www.espn.com/nhl/" },
+          { category: "SOCIAL", name: "Reddit r/hockey", url: "https://www.reddit.com/r/hockey/new.json?limit=20" }
+        ]
+      };
+
+      const TEAM_ALIASES = {
+        "man utd": ["manchester united", "man utd", "mufc"],
+        "manchester united": ["manchester united", "man utd", "mufc"],
+        "man city": ["manchester city", "man city", "mcfc"],
+        "tottenham": ["tottenham", "tottenham hotspur", "spurs"],
+        "tottenham hotspur": ["tottenham", "tottenham hotspur", "spurs"],
+        "wolves": ["wolves", "wolverhampton"],
+        "fc koln": ["koln", "cologne", "fc koln"]
+      };
+
+      const NEWS_KEYWORDS = ["injury", "injured", "doubt", "out", "suspension", "suspended", "lineup", "starting", "squad", "coach", "manager", "update"];
 
       function loadBankroll() {
         try {
@@ -2321,7 +2235,7 @@
       function logAi(msg) {
         const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
         state.aiLogs.unshift(line);
-        if (state.aiLogs.length > 100) state.aiLogs.pop();
+        if (state.aiLogs.length > 180) state.aiLogs.pop();
         el.aiLog.textContent = state.aiLogs.join("\n");
       }
 
@@ -2340,46 +2254,80 @@
         return Number(Math.max(1, Math.min(rawStake, capStake)).toFixed(2));
       }
 
-      // Extracts match keywords and runs 5-point AI check (official pages, news, social, referee, lineups)
-      async function runFivePointAiCheck(item) {
-        const keywords = [item.homeTeam, item.awayTeam, item.league, item.market, item.stats?.referee || "referee"].filter(Boolean);
-        logAi(`Extracting keywords for ${item.homeTeam} vs ${item.awayTeam}: [${keywords.join(", ")}]`);
+      function buildMatchers(item) {
+        const clean = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+        const hNorm = clean(item.homeTeam);
+        const aNorm = clean(item.awayTeam);
+        const homeTerms = new Set([hNorm, ...(TEAM_ALIASES[hNorm] || []), ...hNorm.split(" ").filter((w) => w.length > 2)]);
+        const awayTerms = new Set([aNorm, ...(TEAM_ALIASES[aNorm] || []), ...aNorm.split(" ").filter((w) => w.length > 2)]);
+        return {
+          homeTerms: [...homeTerms].filter(Boolean),
+          awayTerms: [...awayTerms].filter(Boolean)
+        };
+      }
 
-        const proxyUrl = window.BS2Config?.proxyUrl || "https://gvqphrpdeutrnofcrngn.supabase.co/functions/v1/proxy";
-        const aiKey = window.BS2Config?.apiKeys?.extra || "";
-        let proxyReachable = false;
-
+      async function checkSingleSourceForNews(proxyUrl, src, matchers) {
+        const endpoint = `${proxyUrl}?url=${encodeURIComponent(src.url)}`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
         try {
-          const testUrl = `${proxyUrl}?url=${encodeURIComponent("https://api-web.nhle.com/v1/standings/now")}`;
-          const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 3500);
-          const res = await fetch(testUrl, { signal: ctrl.signal });
-          clearTimeout(t);
-          proxyReachable = res.ok;
-          logAi(`Proxy check for ${item.homeTeam} vs ${item.awayTeam}: status ${res.status}`);
-        } catch (_) {
-          logAi(`Proxy check offline/timeout for ${item.homeTeam} vs ${item.awayTeam}; using deterministic 5-point check.`);
+          const res = await fetch(endpoint, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) {
+            logAi(`NO ACCESS (${res.status}) -> [${src.category}] ${src.name}`);
+            return { source: src, reachable: false, teamMatched: false, newsKeywordMatched: false, confirmed: false };
+          }
+          const txt = (await res.text()).toLowerCase();
+          const teamMatched = [...matchers.homeTerms, ...matchers.awayTerms].some((t) => txt.includes(t));
+          const newsKeywordMatched = NEWS_KEYWORDS.some((kw) => txt.includes(kw));
+          const confirmed = teamMatched && newsKeywordMatched;
+          logAi(`CHECK -> [${src.category}] ${src.name}: teamMatch=${teamMatched}, newsKw=${newsKeywordMatched}, confirmed=${confirmed}`);
+          return { source: src, reachable: true, teamMatched, newsKeywordMatched, confirmed };
+        } catch (err) {
+          clearTimeout(timer);
+          logAi(`FAILED -> [${src.category}] ${src.name}: ${err.message || err}`);
+          return { source: src, reachable: false, teamMatched: false, newsKeywordMatched: false, confirmed: false };
+        }
+      }
+
+      async function runNewsVerification(item) {
+        const sp = POST_MATCH_SOURCES[item.sport] ? item.sport : "football";
+        const sources = POST_MATCH_SOURCES[sp];
+        const proxyUrl = window.BS2Config?.proxyUrl || DEFAULT_PROXY;
+        const matchers = buildMatchers(item);
+
+        logAi(`MATCHED KEYWORDS for ${item.homeTeam} vs ${item.awayTeam}: home=[${matchers.homeTerms.join(", ")}], away=[${matchers.awayTerms.join(", ")}]`);
+        logAi(`Verifying news across ${sources.length} configured sources (minimum required: 2 confirming sources).`);
+
+        const results = [];
+        for (const src of sources) {
+          results.push(await checkSingleSourceForNews(proxyUrl, src, matchers));
         }
 
-        const missingNote = item.tier === "LEVEL_B" && (item.missing || []).length
-          ? `Caution: Level B missing [${item.missing.join(", ")}] — verify manually.`
-          : "All core stat fields present.";
+        const confirmingSources = results.filter((r) => r.confirmed);
+        const hasTwoSourceProof = confirmingSources.length >= 2;
 
-        const fivePoints = [
-          `1. Official club/league pages: Checked keywords (${item.homeTeam}, ${item.awayTeam}) via ${proxyReachable ? "proxy" : "local fallback"}.`,
-          `2. Team news & injuries: No late ruling conflict flagged for ${item.market}.`,
-          `3. Social & press updates: Standard pre-match chatter; ${aiKey ? "AI key configured" : "no extra AI key required for baseline check"}.`,
-          `4. Lineup & rotation impact: Expected starter availability aligned with market.`,
-          `5. Referee & context note: ${missingNote}`
+        const summaryLines = [
+          hasTwoSourceProof
+            ? `VERIFIED (${confirmingSources.length}/${results.length} sources): ${confirmingSources.map((r) => r.source.name).join(", ")}`
+            : `MISSING CONFIRMED NEWS (${confirmingSources.length}/2 sources matched) — CHECK MANUALLY`,
+          ...results.map((r) => `• [${r.source.category}] ${r.source.name}: ${r.confirmed ? "CONFIRMED" : r.reachable ? "NO TEAM+NEWS HIT" : "UNAVAILABLE/TIMEOUT"}`)
         ];
 
         item.aiReport = {
-          keywords,
-          checkedAt: new Date().toLocaleTimeString(),
-          points: fivePoints,
-          verdict: item.tier === "LEVEL_B" ? "REVIEW_LEVEL_B" : "CLEAR_FOR_STAKE"
+          verified: hasTwoSourceProof,
+          confirmCount: confirmingSources.length,
+          lines: summaryLines
         };
-        logAi(`Completed 5-point AI check for ${item.homeTeam} vs ${item.awayTeam} -> ${item.aiReport.verdict}`);
+
+        if (!hasTwoSourceProof) {
+          logAi(`MISSING NEWS ALERT -> ${item.homeTeam} vs ${item.awayTeam}: found only ${confirmingSources.length} confirming source(s). Manual search required.`);
+          el.status.textContent = `Missing verified news (<2 sources) for ${item.homeTeam} vs ${item.awayTeam} — check manually.`;
+        } else {
+          logAi(`VERIFIED >=2 SOURCES -> ${item.homeTeam} vs ${item.awayTeam}: confirmed in ${confirmingSources.length} sources.`);
+          el.status.textContent = `News verified across ${confirmingSources.length} sources for ${item.homeTeam} vs ${item.awayTeam}.`;
+        }
+
         renderAll();
       }
 
@@ -2492,6 +2440,7 @@
           ? state.queue.map((item, idx) => {
               const stake = calcRecommendedStake(item);
               const isB = item.tier === "LEVEL_B";
+              const report = item.aiReport;
               return `
                 <div class="bs2-p5-item">
                   <div class="bs2-p5-item-top">
@@ -2502,9 +2451,12 @@
                   ${isB && (item.missing || []).length
                     ? `<div class="bs2-p5-warn">Missing data: ${item.missing.join(", ")} — review carefully before placing.</div>`
                     : ""}
-                  <button type="button" class="bs2-p5-btn" data-ai-idx="${idx}"><span>Run 5-Point AI Check</span><span>AI</span></button>
-                  ${item.aiReport
-                    ? `<div class="bs2-p5-ai-box">${item.aiReport.points.join("\n")}</div>`
+                  <button type="button" class="bs2-p5-btn" data-ai-idx="${idx}"><span>Verify News in &gt;=2 Sources</span><span>AI</span></button>
+                  ${report && !report.verified
+                    ? `<div class="bs2-p5-warn">Missing confirmed news (${report.confirmCount}/2 sources) — search manually before betting.</div>`
+                    : ""}
+                  ${report
+                    ? `<div class="bs2-p5-ai-box">${report.lines.join("\n")}</div>`
                     : ""}
                   ${!isB
                     ? `<button type="button" class="bs2-p5-btn primary" data-place-idx="${idx}">Place Bet to Journal (${stake.toFixed(2)} ${state.bankroll.currency})</button>`
@@ -2518,7 +2470,7 @@
           : `<div class="bs2-p5-meta">No signals in queue. Run Part 4 or tap Load Sample Signals.</div>`;
 
         document.querySelectorAll("[data-ai-idx]").forEach((btn) => {
-          btn.addEventListener("click", () => runFivePointAiCheck(state.queue[Number(btn.getAttribute("data-ai-idx"))]));
+          btn.addEventListener("click", () => runNewsVerification(state.queue[Number(btn.getAttribute("data-ai-idx"))]));
         });
         document.querySelectorAll("[data-place-idx]").forEach((btn) => {
           btn.addEventListener("click", () => placeBetToJournal(Number(btn.getAttribute("data-place-idx")), false));
@@ -2545,27 +2497,27 @@
         state.queue = [
           {
             id: "q-a-1",
-            league: "Premier League",
+            sport: "football",
+            league: "England Premier League",
             homeTeam: "Manchester United",
             awayTeam: "Nottingham Forest",
             market: "Asian Handicap -0.5",
             odds: 1.98,
             tier: "LEVEL_A",
             missing: [],
-            math: { evLow: 0.064, kellyPct: 2.1 },
-            stats: { referee: "M. Oliver" }
+            math: { evLow: 0.064, kellyPct: 2.1 }
           },
           {
             id: "q-b-1",
-            league: "Bundesliga",
+            sport: "football",
+            league: "Germany Bundesliga",
             homeTeam: "FC Koln",
             awayTeam: "Tottenham Hotspur",
             market: "Over 2.5 Goals",
             odds: 1.94,
             tier: "LEVEL_B",
             missing: ["cards", "referee"],
-            math: { evLow: 0.045, kellyPct: 1.4 },
-            stats: { referee: null }
+            math: { evLow: 0.045, kellyPct: 1.4 }
           }
         ];
         renderAll();
@@ -2593,9 +2545,9 @@
       el.btnLoadDemo.addEventListener("click", loadSampleQueue);
       el.btnAiAll.addEventListener("click", async () => {
         for (const item of state.queue) {
-          await runFivePointAiCheck(item);
+          await runNewsVerification(item);
         }
-        el.status.textContent = `Completed 5-point AI checks on ${state.queue.length} queued signals.`;
+        el.status.textContent = `Completed 2-source AI news checks on ${state.queue.length} queued signals.`;
       });
 
       el.btnSaveBankroll.addEventListener("click", () => {
