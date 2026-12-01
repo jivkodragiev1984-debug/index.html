@@ -416,3 +416,767 @@
         });
       })();
     </script>
+    <section class="card" id="part2-scanner-card">
+      <h2>
+        <span>Част 2 · График (96ч) & Входен скенер</span>
+        <span class="pill-cnt" id="cntScValid">0</span>
+      </h2>
+
+      <div class="grid">
+        <label>Източник на вход
+          <select id="scMode">
+            <option value="PROXY_FEED" selected>График 96ч / Прокси (PROXY_FEED)</option>
+            <option value="PASTE">Ръчен вход CSV / JSON (PASTE)</option>
+          </select>
+        </label>
+
+        <label>Спорт
+          <select id="scSport">
+            <option value="ALL" selected>Всички спортове</option>
+            <option value="football">Футбол (football)</option>
+            <option value="basketball">Баскетбол (basketball)</option>
+            <option value="hockey">Хокей (hockey)</option>
+          </select>
+        </label>
+
+        <label>Прозорец на графика (часове)
+          <input id="scMaxHours" type="number" min="1" max="240" value="96" />
+        </label>
+
+        <label>URL / Endpoint (по избор при PROXY_FEED)
+          <input id="scFeedUrl" type="text" placeholder="По избор — ако е празно, тегли The Odds API" />
+        </label>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>Ръчни редове (CSV или JSON при режим PASTE)
+          <textarea id="scRawInput" placeholder="sport,league,home,away,startIso,odds,prob,goals,xg,ht,ft,market"></textarea>
+        </label>
+      </div>
+
+      <div class="row-btns">
+        <button type="button" id="btnRunScanner">Сканирай и зареди</button>
+        <button type="button" class="sec" id="btnFillScannerSample">Попълни примерни редове</button>
+        <button type="button" class="sec" id="btnClearScanner">Изчисти</button>
+      </div>
+
+      <div class="sub" id="scStatusLine">Срещи без нужната информация се подминават автоматично при графика.</div>
+
+      <div class="zone-card scanner-ok">
+        <div class="match-top">
+          <strong>Годни за Филтър 1</strong>
+          <span class="pill-cnt" id="cntScValidBadge">0</span>
+        </div>
+        <div id="listScValid">
+          <div class="sub">Няма сканирани годни срещи.</div>
+        </div>
+      </div>
+
+      <div class="zone-card scanner-rej">
+        <div class="match-top">
+          <strong>Отхвърлени на входа · <span id="cntScRejected">0</span></strong>
+          <span class="badge bad">РЪЧЕН ИЗБОР / ДНЕВНИК</span>
+        </div>
+        <div id="listScRejected">
+          <div class="sub">Няма отхвърлени срещи.</div>
+        </div>
+      </div>
+
+      <div class="zone-card" id="scOverrideJournalBox" style="margin-top:14px;">
+        <div class="match-top" style="gap:8px; align-items:center; flex-wrap:wrap;">
+          <strong>Дневник за отчетност (Отхвърлени срещи за игра/следене) · <span id="cntScJournal">0</span></strong>
+          <div class="row-btns" style="margin-top:0; gap:6px;">
+            <button type="button" class="sec" id="btnExportScJournal">Експорт JSON</button>
+            <button type="button" class="sec" id="btnClearScJournal">Изчисти дневника</button>
+          </div>
+        </div>
+        <div class="sub">Отчетност за срещи, отхвърлени от скенера, които си решил да придвижиш или играеш по твоя преценка.</div>
+        <div id="listScJournal"></div>
+      </div>
+    </section>
+
+    <script>
+      (function () {
+        const EURO_LEAGUES = ["SHL", "NL", "LIIGA", "CHL"];
+        const PROP_MARKETS = ["PLAYER PROP", "PROP", "SHOTS ON TARGET", "ASSIST", "REBOUNDS", "POINTS", "GOALS PLAYER"];
+        const CONFIG_KEY = "sniper_v2_part1_config";
+        const JOURNAL_KEY = "sniper_v2_override_journal";
+
+        const ODDS_SPORT_MAP = {
+          football: [
+            "soccer_epl",
+            "soccer_germany_bundesliga",
+            "soccer_italy_serie_a",
+            "soccer_spain_la_liga",
+            "soccer_france_ligue_one",
+            "soccer_uefa_champs_league"
+          ],
+          basketball: ["basketball_nba", "basketball_euroleague"],
+          hockey: ["icehockey_nhl", "icehockey_sweden_shl"]
+        };
+
+        let lastValidMatches = [];
+        let lastRejectedEntries = [];
+        const selectedRejectedIds = new Set();
+
+        function el(id) {
+          return document.getElementById(id);
+        }
+
+        function esc(str) {
+          return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function setStatus(msg) {
+          const node = el("scStatusLine");
+          if (node) node.textContent = msg;
+        }
+
+        function readConfig() {
+          if (window.SniperConfig && typeof window.SniperConfig === "object") {
+            return {
+              proxyUrl: String(window.SniperConfig.proxyUrl || "").trim(),
+              apiKeys: Array.isArray(window.SniperConfig.apiKeys)
+                ? window.SniperConfig.apiKeys.map((k) => String(k || "").trim()).filter(Boolean)
+                : []
+            };
+          }
+          try {
+            const raw = localStorage.getItem(CONFIG_KEY);
+            if (!raw) return { proxyUrl: "", apiKeys: [] };
+            const p = JSON.parse(raw);
+            return {
+              proxyUrl: String(p.proxyUrl || "").trim(),
+              apiKeys: Array.isArray(p.apiKeys)
+                ? p.apiKeys.map((k) => String(k || "").trim()).filter(Boolean)
+                : []
+            };
+          } catch (_) {
+            return { proxyUrl: "", apiKeys: [] };
+          }
+        }
+
+        function loadJournal() {
+          try {
+            const raw = localStorage.getItem(JOURNAL_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+          } catch (_) {
+            return [];
+          }
+        }
+
+        function saveJournal(entries) {
+          try {
+            localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+          } catch (_) {}
+        }
+
+        function renderJournal() {
+          const listNode = el("listScJournal");
+          const cntNode = el("cntScJournal");
+          const entries = loadJournal();
+          if (cntNode) cntNode.textContent = String(entries.length);
+          if (!listNode) return;
+
+          if (!entries.length) {
+            listNode.innerHTML = `<div class="sub" style="margin-top:8px;">Няма записани срещи в дневника.</div>`;
+            return;
+          }
+
+          listNode.innerHTML = entries.map((r) => `
+            <div class="zone-card" style="margin-top:8px;">
+              <div class="match-top" style="gap:8px; align-items:center;">
+                <strong>${esc(r.home)} vs ${esc(r.away)} (${esc(r.league)} · ${Number.isFinite(r.hoursToStart) ? r.hoursToStart + "ч" : "n/a"})</strong>
+                <span class="badge warn">В ДНЕВНИК</span>
+              </div>
+              <div class="sub">Записано: ${esc(new Date(r.loggedAt).toLocaleString("bg-BG"))} | Спорт: ${esc(r.sport)} | Пазар: ${esc(r.market)} | Коеф: ${esc(r.odds)} | P: ${esc(r.prob)}%</div>
+              <div class="sub">Причина за отхвърляне: ${esc(r.rejectReason)}</div>
+              <div class="sub">Бележка за игра: ${r.userNote ? esc(r.userNote) : "<em>Без бележка</em>"}</div>
+              <div class="row-btns" style="margin-top:6px;">
+                <button type="button" class="sec sc-j-del" data-jid="${esc(r.id)}">Премахни</button>
+              </div>
+            </div>
+          `).join("");
+
+          listNode.querySelectorAll(".sc-j-del").forEach((btn) => {
+            btn.addEventListener("click", (ev) => {
+              const id = ev.target.getAttribute("data-jid");
+              if (!id) return;
+              saveJournal(loadJournal().filter((item) => item.id !== id));
+              renderJournal();
+            });
+          });
+        }
+
+        function addRejectedToJournal(entry, noteText) {
+          const entries = loadJournal();
+          entries.unshift({
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            loggedAt: new Date().toISOString(),
+            sport: entry.item.sport || "-",
+            league: entry.item.league || "-",
+            home: entry.item.home || "?",
+            away: entry.item.away || "?",
+            startIso: entry.item.startIso || "",
+            hoursToStart: entry.hoursToStart,
+            market: entry.item.market || "-",
+            odds: entry.item.odds || "-",
+            prob: entry.item.prob || 0,
+            goals: entry.item.goals,
+            xg: entry.item.xg,
+            rejectReason: entry.reason || "Отхвърлена на входа",
+            userNote: String(noteText || "").trim()
+          });
+          saveJournal(entries);
+          renderJournal();
+        }
+
+        function buildProxiedUrl(targetUrl, proxyUrl) {
+          const cleanTarget = String(targetUrl || "").trim();
+          const cleanProxy = String(proxyUrl || "").trim();
+          if (!cleanTarget) return "";
+          if (!cleanProxy) return cleanTarget;
+          if (cleanProxy.includes("{url}")) {
+            return cleanProxy.replace("{url}", encodeURIComponent(cleanTarget));
+          }
+          if (cleanProxy.includes("{raw_url}")) {
+            return cleanProxy.replace("{raw_url}", cleanTarget);
+          }
+          if (cleanProxy.endsWith("=") || cleanProxy.endsWith("?") || cleanProxy.endsWith("&")) {
+            return cleanProxy + encodeURIComponent(cleanTarget);
+          }
+          const sep = cleanProxy.includes("?") ? "&" : "?";
+          return `${cleanProxy}${sep}url=${encodeURIComponent(cleanTarget)}`;
+        }
+
+        function computeHoursToStart(startIso) {
+          if (!startIso) return NaN;
+          const ms = Date.parse(startIso);
+          if (!Number.isFinite(ms)) return NaN;
+          return Number(((ms - Date.now()) / 3600000).toFixed(2));
+        }
+
+        function isEuroLeague(league) {
+          const up = String(league || "").toUpperCase();
+          return EURO_LEAGUES.some((code) => up.includes(code));
+        }
+
+        function isPlayerProp(market) {
+          const up = String(market || "").toUpperCase();
+          return PROP_MARKETS.some((p) => up.includes(p));
+        }
+
+        function hasRequiredStats(m) {
+          const hasBasic = Boolean(m.home && m.away && m.startIso);
+          const hasOddsAndProb = Number(m.odds) > 1 && Number(m.prob) > 0 && Number(m.prob) <= 100;
+          const xgVal = Number(m.xg);
+          const goalsVal = Number(m.goals);
+          const hasXgOrGoals = (Number.isFinite(xgVal) && xgVal > 0) || (Number.isFinite(goalsVal) && goalsVal > 0);
+
+          if (!hasBasic) return { ok: false, reason: "Липсват базови данни (отбори или начален час)" };
+          if (!hasOddsAndProb) return { ok: false, reason: "Липсва валиден коефициент или вероятност" };
+          if (!hasXgOrGoals) return { ok: false, reason: "Липсва статистика за голове / xG" };
+          return { ok: true, reason: "" };
+        }
+
+        function validateMatch(m, maxHours) {
+          const statCheck = hasRequiredStats(m);
+          if (!statCheck.ok) {
+            return { valid: false, reason: statCheck.reason, hoursToStart: computeHoursToStart(m.startIso) };
+          }
+
+          const hours = computeHoursToStart(m.startIso);
+          if (!Number.isFinite(hours)) {
+            return { valid: false, reason: "Невалиден начален час", hoursToStart: NaN };
+          }
+          if (hours < 0) {
+            return { valid: false, reason: `Срещата вече е започнала (${hours}ч)`, hoursToStart: hours };
+          }
+
+          if (isPlayerProp(m.market)) {
+            if (hours < 6 || hours > 12) {
+              return { valid: false, reason: `Player Prop извън 6–12ч (${hours}ч)`, hoursToStart: hours };
+            }
+          } else if (isEuroLeague(m.league)) {
+            if (hours > 12) {
+              return { valid: false, reason: `${m.league}: извън 0–12ч (${hours}ч)`, hoursToStart: hours };
+            }
+          } else {
+            const cap = Number(maxHours) > 0 ? Number(maxHours) : 96;
+            if (hours > cap) {
+              return { valid: false, reason: `Извън прозореца 0–${cap}ч (${hours}ч)`, hoursToStart: hours };
+            }
+          }
+
+          return { valid: true, reason: "", hoursToStart: hours };
+        }
+
+        function normalizeOddsEvent(ev, sportGroup) {
+          if (!ev || !ev.home_team || !ev.away_team || !ev.commence_time) return null;
+
+          let bestOdds = 0;
+          let bestMarket = "";
+          const bookmakers = Array.isArray(ev.bookmakers) ? ev.bookmakers : [];
+
+          for (const bm of bookmakers) {
+            const markets = Array.isArray(bm.markets) ? bm.markets : [];
+            for (const mk of markets) {
+              const outcomes = Array.isArray(mk.outcomes) ? mk.outcomes : [];
+              for (const oc of outcomes) {
+                const price = Number(oc.price || 0);
+                if (price > 1 && (bestOdds === 0 || price < bestOdds)) {
+                  bestOdds = price;
+                  bestMarket = `${mk.key || "market"}: ${oc.name || ""}`.trim();
+                }
+              }
+            }
+          }
+
+          if (bestOdds <= 1) return null;
+          const impliedProb = Number(((1 / bestOdds) * 100).toFixed(1));
+
+          return {
+            sport: sportGroup,
+            league: String(ev.sport_title || ev.sport_key || "").trim(),
+            home: String(ev.home_team).trim(),
+            away: String(ev.away_team).trim(),
+            startIso: String(ev.commence_time).trim(),
+            odds: bestOdds,
+            prob: impliedProb,
+            xg: Number.isFinite(Number(ev.xg)) ? Number(ev.xg) : NaN,
+            goals: Number.isFinite(Number(ev.goals)) ? Number(ev.goals) : NaN,
+            ht: String(ev.ht || "0-0"),
+            ft: String(ev.ft || "0-0"),
+            corners: Number(ev.corners ?? 0),
+            cards: Number(ev.cards ?? 0),
+            market: bestMarket,
+            raw: ev
+          };
+        }
+
+        function normalizeGeneric(raw) {
+          if (!raw || typeof raw !== "object") return null;
+          if (raw.home_team && raw.away_team && raw.commence_time) {
+            const sk = String(raw.sport_key || "");
+            const group = sk.includes("basketball") ? "basketball" : sk.includes("hockey") ? "hockey" : "football";
+            return normalizeOddsEvent(raw, group);
+          }
+
+          const probRaw = Number(raw.prob ?? raw.probability ?? 0);
+          const probPct = probRaw > 0 && probRaw <= 1 ? Number((probRaw * 100).toFixed(1)) : probRaw;
+          const xgVal = Number(raw.xg ?? raw.totalXg ?? NaN);
+          const goalsVal = Number(raw.goals ?? raw.expectedGoals ?? NaN);
+
+          return {
+            sport: String(raw.sport || "football").toLowerCase(),
+            league: String(raw.league || raw.competition || "").trim(),
+            home: String(raw.home || raw.homeTeam || "").trim(),
+            away: String(raw.away || raw.awayTeam || "").trim(),
+            startIso: String(raw.startIso || raw.commenceTime || raw.start_time || "").trim(),
+            odds: Number(raw.odds ?? raw.price ?? 0),
+            prob: probPct,
+            xg: Number.isFinite(xgVal) ? xgVal : NaN,
+            goals: Number.isFinite(goalsVal) ? goalsVal : NaN,
+            ht: String(raw.ht || "0-0"),
+            ft: String(raw.ft || "0-0"),
+            corners: Number(raw.corners ?? 0),
+            cards: Number(raw.cards ?? 0),
+            market: String(raw.market || raw.marketName || "").trim(),
+            raw
+          };
+        }
+
+        function parseCsv(text) {
+          return String(text || "")
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .map((line) => {
+              const p = line.split(",").map((x) => x.trim());
+              return normalizeGeneric({
+                sport: p[0],
+                league: p[1],
+                home: p[2],
+                away: p[3],
+                startIso: p[4],
+                odds: p[5],
+                prob: p[6],
+                goals: p[7],
+                xg: p[8],
+                ht: p[9],
+                ft: p[10],
+                market: p[11]
+              });
+            })
+            .filter(Boolean);
+        }
+
+        function parsePasteText(text) {
+          const trimmed = String(text || "").trim();
+          if (!trimmed) return [];
+          if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+            const parsed = JSON.parse(trimmed);
+            const list = Array.isArray(parsed) ? parsed : (parsed.matches || parsed.fixtures || parsed.data || []);
+            return list.map(normalizeGeneric).filter(Boolean);
+          }
+          return parseCsv(trimmed);
+        }
+
+        async function fetchWithRotation(targetUrl, proxyUrl, apiKeys) {
+          const keys = apiKeys.length ? apiKeys : [""];
+          let lastError = null;
+
+          for (const key of keys) {
+            const withKey = key
+              ? `${targetUrl}${targetUrl.includes("?") ? "&" : "?"}apiKey=${encodeURIComponent(key)}`
+              : targetUrl;
+            const reqUrl = buildProxiedUrl(withKey, proxyUrl);
+
+            try {
+              const resp = await fetch(reqUrl, {
+                method: "GET",
+                headers: { Accept: "application/json, text/plain;q=0.9, */*;q=0.8" }
+              });
+              if (resp.status === 401 || resp.status === 403 || resp.status === 429) {
+                lastError = new Error(`Ключът върна статус ${resp.status}`);
+                continue;
+              }
+              if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+              }
+              return await resp.json();
+            } catch (err) {
+              lastError = err;
+            }
+          }
+
+          throw lastError || new Error("Неуспешна заявка към графика.");
+        }
+
+        async function fetchSchedule96h(selectedSport, maxHours) {
+          const cfg = readConfig();
+          const customUrl = el("scFeedUrl") ? el("scFeedUrl").value.trim() : "";
+
+          if (!cfg.proxyUrl && !customUrl) {
+            throw new Error("Попълни Прокси URL в Част 1 (или URL за програма).");
+          }
+          if (!customUrl && !cfg.apiKeys.length) {
+            throw new Error("Попълни поне 1 API ключ в Част 1 за The Odds API.");
+          }
+
+          const hoursCap = Number(maxHours) > 0 ? Number(maxHours) : 96;
+          const deadlineMs = Date.now() + hoursCap * 3600000;
+          let skippedNoInfo = 0;
+
+          if (customUrl) {
+            const json = await fetchWithRotation(customUrl, cfg.proxyUrl, cfg.apiKeys);
+            const list = Array.isArray(json) ? json : (json.matches || json.fixtures || json.data || []);
+            const out = [];
+            for (const raw of list) {
+              const norm = normalizeGeneric(raw);
+              if (!norm || !hasRequiredStats(norm).ok) {
+                skippedNoInfo += 1;
+                continue;
+              }
+              out.push(norm);
+            }
+            setStatus(`Извлечени от фийд: ${out.length} · Подминати без инфо: ${skippedNoInfo}`);
+            return out;
+          }
+
+          const sportKeys =
+            selectedSport && selectedSport !== "ALL"
+              ? (ODDS_SPORT_MAP[selectedSport.toLowerCase()] || [])
+              : Object.values(ODDS_SPORT_MAP).flat();
+
+          const collected = [];
+
+          for (const sportKey of sportKeys) {
+            const sportGroup = sportKey.startsWith("basketball")
+              ? "basketball"
+              : sportKey.startsWith("icehockey")
+                ? "hockey"
+                : "football";
+
+            const apiUrl = `https://api.the-odds-api.com/v4/sports/${encodeURIComponent(sportKey)}/odds/?regions=eu&markets=h2h,totals&oddsFormat=decimal`;
+            try {
+              const events = await fetchWithRotation(apiUrl, cfg.proxyUrl, cfg.apiKeys);
+              if (!Array.isArray(events)) continue;
+
+              for (const ev of events) {
+                const startMs = Date.parse(ev.commence_time || "");
+                if (!Number.isFinite(startMs) || startMs < Date.now() || startMs > deadlineMs) continue;
+                const norm = normalizeOddsEvent(ev, sportGroup);
+                if (!norm || !hasRequiredStats(norm).ok) {
+                  skippedNoInfo += 1;
+                  continue;
+                }
+                collected.push(norm);
+              }
+            } catch (_) {}
+          }
+
+          setStatus(`График за ${hoursCap}ч: ${collected.length} срещи с пълно инфо · Подминати без инфо: ${skippedNoInfo}`);
+          return collected;
+        }
+
+        function emitMatches() {
+          const forcedMatches = lastRejectedEntries
+            .filter((entry) => selectedRejectedIds.has(entry.key))
+            .map((entry) => ({
+              ...entry.item,
+              hoursToStart: entry.hoursToStart,
+              forcedFromRejected: true,
+              overrideReason: entry.reason
+            }));
+
+          document.dispatchEvent(
+            new CustomEvent("sniper:matchesUpdated", {
+              detail: {
+                matches: [...lastValidMatches, ...forcedMatches],
+                forcedMatches,
+                journal: loadJournal()
+              }
+            })
+          );
+        }
+
+        function renderLists(validItems, rejectedItems, emptyText) {
+          const validList = el("listScValid");
+          const rejList = el("listScRejected");
+          const cntValidMain = el("cntScValid");
+          const cntValidBadge = el("cntScValidBadge");
+          const cntRej = el("cntScRejected");
+
+          if (cntValidMain) cntValidMain.textContent = String(validItems.length);
+          if (cntValidBadge) cntValidBadge.textContent = String(validItems.length);
+          if (cntRej) cntRej.textContent = String(rejectedItems.length);
+
+          if (validList) {
+            if (!validItems.length) {
+              validList.innerHTML = `<div class="sub">${esc(emptyText || "Няма годни срещи.")}</div>`;
+            } else {
+              validList.innerHTML = validItems.map(({ item, hoursToStart }) => `
+                <div class="zone-card scanner-ok">
+                  <div class="match-top">
+                    <strong>${esc(item.home)} vs ${esc(item.away)} (${esc(item.league)} · ${hoursToStart}ч)</strong>
+                    <span class="badge ok">ГОДНА</span>
+                  </div>
+                  <div class="sub">Спорт: ${esc(item.sport)} | Пазар: ${esc(item.market || "-")} | Коеф: ${esc(item.odds)} | P: ${esc(item.prob)}% | Голове/xG: ${esc(item.goals ?? "-")} / ${esc(item.xg ?? "-")}</div>
+                </div>
+              `).join("");
+            }
+          }
+
+          if (rejList) {
+            if (!rejectedItems.length) {
+              rejList.innerHTML = `<div class="sub">Няма отхвърлени срещи.</div>`;
+            } else {
+              const selectedCount = rejectedItems.filter((r) => selectedRejectedIds.has(r.key)).length;
+              const toolbar = `
+                <div class="row-btns" style="margin-top:8px;">
+                  <button type="button" class="sec" id="btnPushSelectedRejected">
+                    Пусни избраните отхвърлени (${selectedCount}) към следваща фаза
+                  </button>
+                </div>
+              `;
+
+              const cards = rejectedItems.map((entry) => {
+                const { key, item, reason, hoursToStart } = entry;
+                const checked = selectedRejectedIds.has(key);
+                const encoded = encodeURIComponent(key);
+
+                return `
+                  <div class="zone-card scanner-rej">
+                    <div class="match-top" style="gap:8px; align-items:center;">
+                      <label style="display:flex; flex-direction:row; align-items:center; gap:8px; margin:0; cursor:pointer; flex:1;">
+                        <input type="checkbox" class="sc-rej-chk" data-k="${encoded}" style="width:auto;" ${checked ? "checked" : ""} />
+                        <span><strong>${esc(item.home || "?")} vs ${esc(item.away || "?")} (${esc(item.league || "-")} · ${Number.isFinite(hoursToStart) ? hoursToStart + "ч" : "n/a"})</strong></span>
+                      </label>
+                      <span class="badge bad">${checked ? "ИЗБРАНА" : "ОТХВЪРЛЕНА"}</span>
+                    </div>
+                    <div class="sub">Спорт: ${esc(item.sport)} | Пазар: ${esc(item.market || "-")} | Коеф: ${esc(item.odds || "-")} | P: ${esc(item.prob || 0)}% | Голове/xG: ${esc(item.goals ?? "-")} / ${esc(item.xg ?? "-")}</div>
+                    <div class="sub">Причина: ${esc(reason)}</div>
+                    <div style="margin-top:8px;">
+                      <input type="text" class="sc-rej-note" data-nk="${encoded}" placeholder="Бележка за дневника (защо все пак я играеш)" />
+                    </div>
+                    <div class="row-btns" style="margin-top:8px;">
+                      <button type="button" class="sec sc-rej-push" data-k="${encoded}">
+                        ${checked ? "Махни от избраните" : "Избери и пусни напред"}
+                      </button>
+                      <button type="button" class="sec sc-rej-journal" data-k="${encoded}">
+                        Запиши в Дневник
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join("");
+
+              rejList.innerHTML = toolbar + cards;
+
+              rejList.querySelectorAll(".sc-rej-chk").forEach((chk) => {
+                chk.addEventListener("change", (ev) => {
+                  const k = decodeURIComponent(ev.target.getAttribute("data-k") || "");
+                  if (ev.target.checked) selectedRejectedIds.add(k);
+                  else selectedRejectedIds.delete(k);
+                  renderLists(
+                    lastValidMatches.map((m) => ({ item: m, hoursToStart: m.hoursToStart })),
+                    lastRejectedEntries,
+                    emptyText
+                  );
+                });
+              });
+
+              rejList.querySelectorAll(".sc-rej-push").forEach((btn) => {
+                btn.addEventListener("click", (ev) => {
+                  const k = decodeURIComponent(ev.target.getAttribute("data-k") || "");
+                  if (!k) return;
+                  if (selectedRejectedIds.has(k)) selectedRejectedIds.delete(k);
+                  else selectedRejectedIds.add(k);
+                  renderLists(
+                    lastValidMatches.map((m) => ({ item: m, hoursToStart: m.hoursToStart })),
+                    lastRejectedEntries,
+                    emptyText
+                  );
+                  emitMatches();
+                });
+              });
+
+              rejList.querySelectorAll(".sc-rej-journal").forEach((btn) => {
+                btn.addEventListener("click", (ev) => {
+                  const rawAttr = ev.target.getAttribute("data-k") || "";
+                  const k = decodeURIComponent(rawAttr);
+                  const entry = lastRejectedEntries.find((e) => e.key === k);
+                  if (!entry) return;
+                  const noteEl = rejList.querySelector(`.sc-rej-note[data-nk="${rawAttr}"]`);
+                  addRejectedToJournal(entry, noteEl ? noteEl.value : "");
+                });
+              });
+
+              el("btnPushSelectedRejected")?.addEventListener("click", () => {
+                emitMatches();
+              });
+            }
+          }
+
+          renderJournal();
+        }
+
+        function makeKey(item, idx) {
+          return `${item.sport || ""}|${item.league || ""}|${item.home || ""}|${item.away || ""}|${item.startIso || ""}|${idx}`;
+        }
+
+        async function runScan() {
+          const mode = el("scMode") ? el("scMode").value : "PROXY_FEED";
+          const sport = el("scSport") ? el("scSport").value : "ALL";
+          const maxHours = el("scMaxHours") ? Number(el("scMaxHours").value) : 96;
+
+          try {
+            let items = [];
+            if (mode === "PROXY_FEED") {
+              items = await fetchSchedule96h(sport, maxHours);
+            } else {
+              const rawText = el("scRawInput") ? el("scRawInput").value : "";
+              if (!rawText.trim()) {
+                lastValidMatches = [];
+                lastRejectedEntries = [];
+                selectedRejectedIds.clear();
+                renderLists([], [], "Няма въведени редове.");
+                emitMatches();
+                return;
+              }
+              items = parsePasteText(rawText);
+            }
+
+            if (sport && sport !== "ALL") {
+              items = items.filter((m) => m.sport === sport.toLowerCase());
+            }
+
+            const validRendered = [];
+            const rejectedRendered = [];
+            const validForward = [];
+            const rejectedEntries = [];
+
+            items.forEach((item, idx) => {
+              const check = validateMatch(item, maxHours);
+              if (check.valid) {
+                validRendered.push({ item, hoursToStart: check.hoursToStart });
+                validForward.push({ ...item, hoursToStart: check.hoursToStart });
+              } else {
+                const key = makeKey(item, idx);
+                rejectedRendered.push({ key, item, reason: check.reason, hoursToStart: check.hoursToStart });
+                rejectedEntries.push({ key, item, reason: check.reason, hoursToStart: check.hoursToStart });
+              }
+            });
+
+            const validKeys = new Set(rejectedEntries.map((e) => e.key));
+            for (const existing of Array.from(selectedRejectedIds)) {
+              if (!validKeys.has(existing)) selectedRejectedIds.delete(existing);
+            }
+
+            lastValidMatches = validForward;
+            lastRejectedEntries = rejectedEntries;
+
+            renderLists(validRendered, rejectedRendered, "Няма годни срещи след проверка.");
+            emitMatches();
+          } catch (err) {
+            lastValidMatches = [];
+            lastRejectedEntries = [];
+            setStatus(`Грешка: ${err.message || err}`);
+            renderLists([], [], "Грешка при зареждане на графика.");
+            emitMatches();
+          }
+        }
+
+        function fillSample() {
+          const inp = el("scRawInput");
+          if (!inp) return;
+          const h6 = new Date(Date.now() + 6 * 3600000).toISOString();
+          const h18 = new Date(Date.now() + 18 * 3600000).toISOString();
+          const h110 = new Date(Date.now() + 110 * 3600000).toISOString();
+
+          inp.value = [
+            `football,Bundesliga,Dortmund,Leipzig,${h6},1.66,64,3,2.7,1-0,2-1,Отборни голове Над 1.5`,
+            `hockey,SHL,Färjestad,Skellefteå,${h18},1.70,64,5.2,5,0-0,0-0,Team Total Hockey`,
+            `football,Serie A,Inter,Napoli,${h110},1.64,62,2.5,2.4,0-0,0-0,1-во полувреме АХ 0.0`
+          ].join("\n");
+        }
+
+        function clearAll() {
+          if (el("scRawInput")) el("scRawInput").value = "";
+          lastValidMatches = [];
+          lastRejectedEntries = [];
+          selectedRejectedIds.clear();
+          setStatus("Изчистено.");
+          renderLists([], [], "Няма въведени редове.");
+          emitMatches();
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+          renderJournal();
+          el("btnRunScanner")?.addEventListener("click", runScan);
+          el("btnFillScannerSample")?.addEventListener("click", fillSample);
+          el("btnClearScanner")?.addEventListener("click", clearAll);
+
+          el("btnClearScJournal")?.addEventListener("click", () => {
+            saveJournal([]);
+            renderJournal();
+          });
+
+          el("btnExportScJournal")?.addEventListener("click", () => {
+            const blob = new Blob([JSON.stringify(loadJournal(), null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `sniper-journal-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+          });
+        });
+      })();
+    </script>
