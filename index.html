@@ -3,1472 +3,416 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Betting Sniper v2 — 2-Stage + AI Agent</title>
+  <title>Betting Sniper v2</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --panel-2: #182232;
-      --border: #263349;
-      --text: #e6edf7;
-      --muted: #93a4bc;
+      --bg: #070b14;
+      --surface: #0e1525;
+      --surface-2: #131d33;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.34);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-2: #818cf8;
       --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
       --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
       --bad: #ef4444;
-      --sniper: #a855f7;
+      --bad-bg: rgba(239, 68, 68, 0.14);
+      --radius: 16px;
+      --radius-sm: 12px;
     }
-    * { box-sizing: border-box; }
-    body {
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      padding: 0;
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.08), transparent 42%),
+        radial-gradient(circle at top right, rgba(129, 140, 248, 0.08), transparent 42%),
+        var(--bg);
       color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       line-height: 1.45;
-      padding: 12px;
     }
-    .wrap { max-width: 1180px; margin: 0 auto; }
-    .hdr {
+
+    .app-shell {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand-only {
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(19, 29, 51, 0.95), rgba(14, 21, 37, 0.95));
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-only h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
+      gap: 8px;
     }
-    .hdr h1 { margin: 0; font-size: 1.1rem; }
-    .sub { color: var(--muted); font-size: 0.85rem; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .card h2 { margin: 0 0 10px; font-size: 1rem; color: var(--accent); }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
     }
-    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
     input, select, textarea {
       width: 100%;
-      background: var(--panel-2);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.9rem;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    textarea { min-height: 76px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
-    .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+    }
+
+    .row-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
     button {
-      background: var(--accent);
-      color: #061018;
-      border: 0;
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-weight: 700;
-      font-size: 0.86rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 650;
       cursor: pointer;
+      color: #06101d;
+      background: var(--accent);
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
     }
-    button.sec { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
-    button.ok { background: var(--ok); color: #051309; }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    button.primary-ok {
+      background: var(--ok);
+      color: #05160b;
+    }
+
+    button.sec {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    button.sec:hover {
+      border-color: var(--border-strong);
+    }
+
+    .sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .zone-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .zone-card.scanner-ok {
+      border-color: rgba(34, 197, 94, 0.36);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.06), rgba(19, 29, 51, 0.92));
+    }
+
+    .zone-card.scanner-rej {
+      border-color: rgba(239, 68, 68, 0.34);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.06), rgba(19, 29, 51, 0.92));
+    }
+
+    .match-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
     .badge {
-      display: inline-block;
-      padding: 2px 8px;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
+      letter-spacing: 0.3px;
+      white-space: nowrap;
     }
-    .badge.sniper { background: rgba(168,85,247,.18); border-color: var(--sniper); color: #e9d5ff; }
-    .badge.ok { background: rgba(34,197,94,.16); border-color: var(--ok); color: #bbf7d0; }
-    .badge.warn { background: rgba(245,158,11,.16); border-color: var(--warn); color: #fde68a; }
-    .badge.bad { background: rgba(239,68,68,.16); border-color: var(--bad); color: #fecaca; }
-    .tbl-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; background: var(--panel-2); }
-    .log {
-      background: #080c13;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      max-height: 260px;
-      overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    .badge.ok {
+      background: var(--ok-bg);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .badge.warn {
+      background: var(--warn-bg);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge.bad {
+      background: var(--bad-bg);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .pill-cnt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
       font-size: 0.78rem;
-      white-space: pre-wrap;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="hdr">
-    <div>
+  <div class="app-shell">
+    <header class="brand-only">
       <h1>Betting Sniper v2</h1>
-      <div class="sub">Филтър 1 (Статистика, Пазари &amp; Тригери) → Филтър 2 (Математика &amp; Кели) → Фаза 3 (AI Агент)</div>
-    </div>
-    <div id="statusPills">
-      <span class="badge ok">Праг &gt;60%</span>
-      <span class="badge sniper">Снайпер &gt;63% (1.60–1.75)</span>
-    </div>
-  </div>
+    </header>
 
-  <!-- Настройки на прокси, ключ и базови правила -->
-  <div class="card" id="part1-config-card">
-    <h2>Част 1 · Конфигурация, Прокси и Твърди Правила</h2>
-    <div class="grid">
-      <label>Прокси URL (с {url} или префикс)
-        <input id="cfgProxyUrl" type="text" placeholder="напр. https://.../?url=" />
-      </label>
-      <label>API / Прокси ключ (скрива се при запис)
-        <input id="cfgProxyKey" type="password" placeholder="Въведи ключ при нужда" />
-      </label>
-      <label>Банкрол (€)
-        <input id="cfgBankroll" type="number" step="10" value="200" />
-      </label>
-      <label>Размер на 1 Unit (€)
-        <input id="cfgUnitSize" type="number" step="0.5" value="2.00" />
-      </label>
-      <label>Мин. вероятност Азиатски
-        <input id="cfgMinProb" type="number" step="0.01" min="0.5" max="0.95" value="0.60" />
-      </label>
-      <label>Снайпер вероятност / Коеф.
-        <input id="cfgSniperProb" type="number" step="0.01" min="0.55" max="0.95" value="0.63" />
-      </label>
-    </div>
-    <div class="row-btns">
-      <button class="ok" id="btnSavePart1">Запази настройките (Част 1)</button>
-      <button class="sec" id="btnToggleKey">Покажи / Скрий ключ</button>
-      <button class="sec" id="btnLoadSample">Зареди примерни срещи</button>
-    </div>
-    <div id="part1Mount" style="margin-top:10px;"></div>
-  </div>
+    <section class="card" id="part1-config-card">
+      <h2>Част 1 · Конфигурация, Прокси и Твърди Правила</h2>
 
-  <!-- Слотове за Част 2, Част 3 и Част 4 -->
-  <div id="part2Mount"></div>
-  <div id="part3Mount"></div>
-  <div id="part4Mount"></div>
-</div>
+      <div class="grid">
+        <label>Прокси URL (с {url} или префикс)
+          <input id="p1ProxyUrl" type="text" placeholder="напр. https://.../proxy?url=" />
+        </label>
 
-<script>
-// ==================== ЧАСТ 1: КОНФИГУРАЦИЯ, ПРАВИЛА И ИЗТОЧНИЦИ ====================
-(function () {
-  const STORAGE_KEY = "sniper_v2_part1_state";
+        <label>API Ключ #1 (скрива се при запис)
+          <input id="p1ApiKey1" type="password" placeholder="Въведи API ключ 1" />
+        </label>
 
-  const DEFAULT_SOURCES = {
-    footballNews: [
-      "https://feeds.bbci.co.uk/sport/football/rss.xml",
-      "https://www.theguardian.com/football/rss",
-      "https://www.espn.com/espn/rss/soccer/news"
-    ],
-    basketballNews: [
-      "https://www.espn.com/espn/rss/nba/news",
-      "https://sports.yahoo.com/nba/rss.xml",
-      "https://www.rotowire.com/basketball/rss.php"
-    ],
-    hockeyNews: [
-      "https://www.espn.com/espn/rss/nhl/news",
-      "https://sports.yahoo.com/nhl/rss.xml",
-      "https://www.expressen.se/rss/sport/hockey/shl/"
-    ],
-    statsFeeds: [
-      "https://www.thestatsdontlie.com/",
-      "https://understat.com/",
-      "https://fbref.com/",
-      "https://www.football-data.co.uk/"
-    ]
-  };
+        <label>API Ключ #2 (скрива се при запис)
+          <input id="p1ApiKey2" type="password" placeholder="Въведи API ключ 2" />
+        </label>
 
-  const DEFAULT_STATE = {
-    proxyUrl: "",
-    proxyKey: "",
-    bankroll: 200,
-    unitSize: 2.0,
-    minAsianProb: 0.60,
-    sniperProb: 0.63,
-    sniperOddsMin: 1.60,
-    sniperOddsMax: 1.75,
-    allowMinorLeaguesAndEuro: true,
-    euroHockeyLeagues: ["SHL", "NL", "LIIGA"],
-    euroHockeyMaxHours: 12,
-    propWindowMinHours: 6,
-    propWindowMaxHours: 12,
-    propOddsMin: 1.65,
-    propOddsMax: 1.80,
-    propMaxBlowoutSpread: 12.5,
-    propUnitsDefault: [1.0, 1.5],
-    sources: DEFAULT_SOURCES,
-    matches: []
-  };
+        <label>API Ключ #3 (скрива се при запис)
+          <input id="p1ApiKey3" type="password" placeholder="Въведи API ключ 3" />
+        </label>
 
-  window.SniperPart1 = {
-    key: STORAGE_KEY,
-    defaults: DEFAULT_STATE,
-    load() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return Object.assign({}, DEFAULT_STATE, parsed, {
-          sources: Object.assign({}, DEFAULT_SOURCES, (parsed && parsed.sources) || {})
-        });
-      } catch (_) {
-        return Object.assign({}, DEFAULT_STATE, { sources: Object.assign({}, DEFAULT_SOURCES) });
-      }
-    },
-    save(nextState) {
-      const merged = Object.assign({}, this.load(), nextState);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      return merged;
-    },
-    isEuroHockeyWindowValid(league, hoursToStart) {
-      const code = String(league || "").trim().toUpperCase();
-      const euroSet = ["SHL", "NL", "LIIGA"];
-      if (!euroSet.includes(code)) return true;
-      return Number(hoursToStart) >= 0 && Number(hoursToStart) <= 12;
-    },
-    checkRuleZeroProp(prop) {
-      if (!prop || !prop.active) return { ok: true, reason: "Не е Player Prop" };
-      const hrs = Number(prop.hoursToStart ?? 99);
-      const odds = Number(prop.odds ?? 0);
-      const spread = Math.abs(Number(prop.spread ?? 0));
-      const units = Number(prop.units ?? 1);
-      if (hrs < 6 || hrs > 12) return { ok: false, reason: "Правило №0: само 6–12ч преди мача" };
-      if (odds < 1.65 || odds > 1.80) return { ok: false, reason: "Правило №0: коеф. извън 1.65–1.80" };
-      if (spread > 12.5) return { ok: false, reason: "Правило №0: Blowout риск (хендикап > 12.5)" };
-      if (![1.0, 1.5].includes(units)) return { ok: false, reason: "Правило №0: единици 1.00U или 1.50U" };
-      if (!prop.outConfirmed) return { ok: false, reason: "Правило №0: липсва потвърден OUT на титуляр" };
-      return { ok: true, reason: "Правило №0 ОК" };
-    },
-    classifyTier(prob, odds) {
-      const p = Number(prob || 0);
-      const o = Number(odds || 0);
-      if (p >= 0.63 && o >= 1.60 && o <= 1.75) return "SNIPER_63";
-      if (p >= 0.60) return "CORE_60";
-      return "REJECT";
-    },
-    buildProxyUrl(targetUrl, state) {
-      const st = state || this.load();
-      const proxy = (st.proxyUrl || "").trim();
-      if (!proxy) return targetUrl;
-      const encoded = encodeURIComponent(targetUrl);
-      let out = proxy.includes("{url}") ? proxy.replace("{url}", encoded) : `${proxy}${encoded}`;
-      if (st.proxyKey) {
-        const sep = out.includes("?") ? "&" : "?";
-        out += `${sep}key=${encodeURIComponent(st.proxyKey)}`;
-      }
-      return out;
-    }
-  };
+        <label>Банкрол (€)
+          <input id="p1Bankroll" type="number" step="0.01" value="200" />
+        </label>
 
-  function syncInputsFromState(st) {
-    document.getElementById("cfgProxyUrl").value = st.proxyUrl || "";
-    document.getElementById("cfgProxyKey").value = st.proxyKey || "";
-    document.getElementById("cfgBankroll").value = st.bankroll ?? 200;
-    document.getElementById("cfgUnitSize").value = st.unitSize ?? 2.0;
-    document.getElementById("cfgMinProb").value = st.minAsianProb ?? 0.60;
-    document.getElementById("cfgSniperProb").value = st.sniperProb ?? 0.63;
-    document.getElementById("part1Mount").innerHTML =
-      `<span class="badge ok">Част 1 активна</span> <span class="sub">Банкрол: ${Number(st.bankroll).toFixed(2)} € | 1U = ${Number(st.unitSize).toFixed(2)} € | SHL/NL/Liiga: 0–12ч | Props: 6–12ч (1.65–1.80, ≤12.5 spread)</span>`;
-  }
+        <label>Размер на 1 Unit (€)
+          <input id="p1UnitSize" type="number" step="0.01" value="2" />
+        </label>
 
-  document.getElementById("btnSavePart1").addEventListener("click", () => {
-    const updated = window.SniperPart1.save({
-      proxyUrl: document.getElementById("cfgProxyUrl").value.trim(),
-      proxyKey: document.getElementById("cfgProxyKey").value,
-      bankroll: Number(document.getElementById("cfgBankroll").value || 200),
-      unitSize: Number(document.getElementById("cfgUnitSize").value || 2.0),
-      minAsianProb: Number(document.getElementById("cfgMinProb").value || 0.60),
-      sniperProb: Number(document.getElementById("cfgSniperProb").value || 0.63)
-    });
-    syncInputsFromState(updated);
-  });
+        <label>Мин. вероятност Азиатски
+          <input id="p1MinProbAsian" type="number" step="0.01" value="0.60" />
+        </label>
 
-  document.getElementById("btnToggleKey").addEventListener("click", () => {
-    const inp = document.getElementById("cfgProxyKey");
-    inp.type = inp.type === "password" ? "text" : "password";
-  });
-
-  document.getElementById("btnLoadSample").addEventListener("click", () => {
-    const sampleMatches = [
-      {
-        id: "m1", sport: "football", league: "2. Bundesliga", home: "Hamburg", away: "Schalke",
-        hoursToStart: 8, odds: 1.68, probEst: 0.65,
-        goalsEst: 2.9, xGEst: 2.8, cornersEst: 10.5, cardsEst: 4.2,
-        htResult: "1-0", ftResult: "2-1",
-        asianMarket: "2-ро полувреме Азиатски Над 1.0",
-        trigger: "2-ро полувреме Над 1.0", spread: -0.25,
-        notes: "Офанзивен темпо-мач, ~60% голове след 46 мин."
-      },
-      {
-        id: "m2", sport: "hockey", league: "SHL", home: "Färjestad", away: "Skellefteå",
-        hoursToStart: 20, odds: 1.66, probEst: 0.64,
-        goalsEst: 5.8, xGEst: 5.5, cornersEst: 0, cardsEst: 2.0,
-        htResult: "1-1", ftResult: "3-2",
-        asianMarket: "Team Total Home Over 2.5",
-        trigger: "SHL ранен прозорец (>12ч)", spread: -0.5,
-        notes: "SHL мач след 20 часа — трябва да отпадне от 1-ви филтър"
-      },
-      {
-        id: "m3", sport: "basketball", league: "NBA", home: "Denver Nuggets", away: "Boston Celtics",
-        hoursToStart: 9, odds: 1.72, probEst: 0.64,
-        goalsEst: 224, xGEst: 223, cornersEst: 0, cardsEst: 0,
-        htResult: "58-55", ftResult: "114-110",
-        asianMarket: "Player P+R (Заместник център)",
-        trigger: "Правило №0: P+R", spread: -3.5,
-        prop: { active: true, player: "Zeke Nnaji", hoursToStart: 9, odds: 1.72, spread: 3.5, units: 1.5, outConfirmed: true, missingStar: "Nikola Jokic" },
-        notes: "Център OUT — очаквани +8 мин и по-висок Usage Rate"
-      }
-    ];
-    const saved = window.SniperPart1.save({ matches: sampleMatches });
-    window.dispatchEvent(new CustomEvent("sniper:matchesUpdated", { detail: saved.matches }));
-  });
-
-  syncInputsFromState(window.SniperPart1.load());
-})();
-</script>
-  <!-- ==================== ЧАСТ 5: ВХОДЕН СКЕНЕР ЗА ПРЕДСТОЯЩИ СРЕЩИ (0–96Ч / СПЕЦ. ПРОЗОРЦИ) ==================== -->
-<style>
-  .zone-card.scanner-ok { border-top: 3px solid var(--accent); }
-  .zone-card.scanner-rej { border-top: 3px solid var(--bad); opacity: 0.94; }
-  .scanner-ta {
-    width: 100%; min-height: 86px; background: var(--panel-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
-  }
-</style>
-
-<div class="card" id="part5-scanner-card">
-  <h2>Част 5 · Входен Скенер за Предстоящи Срещи (Прозорец 0–96ч &amp; Проверка за Статистика)</h2>
-  <div class="phase-banner">
-    <span class="sub">Търси предстоящи срещи за избраните спортове (по подразбиране до 96ч; SHL/NL/Liiga: 0–12ч; Props: 6–12ч). Срещите без нужна статистика се отхвърлят веднага.</span>
-    <button id="btnRunScanner">Сканирай и зареди</button>
-  </div>
-
-  <div class="grid">
-    <label>Спорт
-      <select id="scSport">
-        <option value="ALL" selected>Всички спортове</option>
-        <option value="football">Футбол</option>
-        <option value="basketball">Баскетбол</option>
-        <option value="hockey">Хокей</option>
-      </select>
-    </label>
-    <label>Общ времеви прозорец (часове)
-      <input id="scMaxHours" type="number" min="1" max="168" step="1" value="96" />
-    </label>
-    <label>Източник на вход
-      <select id="scMode">
-        <option value="PASTE" selected>Ръчен списък / JSON / CSV редове</option>
-        <option value="PROXY_FEED">API / URL през Проксито (Част 1)</option>
-      </select>
-    </label>
-    <label>URL / Endpoint за програма (при Прокси)
-      <input id="scFeedUrl" type="text" placeholder="https://.../fixtures.json" />
-    </label>
-  </div>
-
-  <div style="margin-top:10px;">
-    <label>Входни срещи (JSON масив или CSV редове: спорт,лига,домакин,гост,началенЧасISO,коеф,вероятност,голове,xG,корнери,картони,HT,FT,пазар)
-      <textarea id="scRawInput" class="scanner-ta" placeholder='Пример CSV:
-football,Premier League,Arsenal,Chelsea,2026-12-02T19:00:00Z,1.68,0.65,2.8,2.6,10,3.5,1-0,2-1,Отборни голове Над 1.5
-hockey,SHL,Färjestad,Skellefteå,2026-12-01T20:00:00Z,1.72,0.64,5.4,5.1,0,2.0,1-1,3-2,Team Total Hockey'></textarea>
-    </label>
-  </div>
-
-  <div class="row-btns">
-    <button class="sec" id="btnLoadSampleRaw">Попълни примерни редове за тест</button>
-    <button class="sec" id="btnClearScanner">Изчисти списъка</button>
-  </div>
-
-  <div class="two-col" style="margin-top:12px;">
-    <div class="zone-card scanner-ok">
-      <div class="match-top">
-        <strong>Годни за Филтър 1 (С пълна статистика &amp; в прозореца)</strong>
-        <span class="badge ok" id="cntScValid">0</span>
+        <label>Снайпер вероятност / Коеф.
+          <input id="p1SniperProb" type="number" step="0.01" value="0.63" />
+        </label>
       </div>
-      <div id="listScValid"></div>
-    </div>
-    <div class="zone-card scanner-rej">
-      <div class="match-top">
-        <strong>Отхвърлени на входа (Липсваща статистика / Времеви прозорец)</strong>
-        <span class="badge bad" id="cntScRejected">0</span>
+
+      <div class="row-btns">
+        <button type="button" class="primary-ok" id="btnSavePart1Config">Запази настройките (Част 1)</button>
+        <button type="button" class="sec" id="btnShowPart1Keys">Покажи ключовете</button>
+        <button type="button" class="sec" id="btnClearPart1Keys">Изчисти ключовете</button>
       </div>
-      <div id="listScRejected"></div>
-    </div>
-  </div>
-</div>
-<script>
-(function () {
-  const EURO_LEAGUES = ["SHL", "NL", "LIIGA"];
 
-  function computeHoursToStart(startIso) {
-    if (!startIso) return NaN;
-    const targetMs = Date.parse(startIso);
-    if (!Number.isFinite(targetMs)) return NaN;
-    return Number(((targetMs - Date.now()) / 36e5).toFixed(2));
-  }
-
-  function hasRequiredStats(m) {
-    const hasBasic = Boolean(m.home && m.away && m.league && m.sport);
-    const hasOddsAndProb = Number(m.odds) > 1 && Number(m.probEst) > 0 && Number(m.probEst) < 1;
-    if (!hasBasic || !hasOddsAndProb) {
-      return { ok: false, reason: "Липсват основни данни, коефициент или вероятност" };
-    }
-    if (m.sport === "football") {
-      const hasGoalsOrXg = Number(m.goalsEst) > 0 || Number(m.xGEst) > 0;
-      const hasMarketOrScore = Boolean(m.htResult || m.ftResult || m.asianMarket);
-      if (!hasGoalsOrXg || !hasMarketOrScore) {
-        return { ok: false, reason: "Липсва нужна статистика за футбол (голове/xG или пазар/HT/FT)" };
-      }
-    } else if (m.sport === "hockey") {
-      if (!(Number(m.goalsEst) > 0 || Number(m.xGEst) > 0)) {
-        return { ok: false, reason: "Липсва нужна статистика за хокей (голове/xG)" };
-      }
-    } else if (m.sport === "basketball") {
-      if (!(Number(m.goalsEst) > 0 || (m.prop && m.prop.active))) {
-        return { ok: false, reason: "Липсва нужна статистика за баскетбол / Prop" };
-      }
-    }
-    return { ok: true, reason: "" };
-  }
-
-  function checkTimeWindow(m, maxHoursGeneral) {
-    const h = Number(m.hoursToStart);
-    if (!Number.isFinite(h)) {
-      return { ok: false, reason: "Липсва или е невалиден начален час на срещата" };
-    }
-    if (h <= 0) {
-      return { ok: false, reason: "Срещата вече е започнала или е минала (" + h + "ч)" };
-    }
-    const leagueUpper = String(m.league || "").trim().toUpperCase();
-    if (EURO_LEAGUES.includes(leagueUpper)) {
-      if (h > 12) {
-        return { ok: false, reason: m.league + ": извън прозореца 0–12ч (остават " + h + "ч)" };
-      }
-      return { ok: true, reason: "" };
-    }
-    if (m.prop && m.prop.active) {
-      if (h < 6 || h > 12) {
-        return { ok: false, reason: "Player Prop изисква прозорец 6–12ч (остават " + h + "ч)" };
-      }
-      return { ok: true, reason: "" };
-    }
-    const limit = Number(maxHoursGeneral) > 0 ? Number(maxHoursGeneral) : 96;
-    if (h > limit) {
-      return { ok: false, reason: "Извън зададения прозорец 0–" + limit + "ч (остават " + h + "ч)" };
-    }
-    return { ok: true, reason: "" };
-  }
-
-  function parseCsvLine(line) {
-    const cols = line.split(",").map(function (c) { return c.trim(); });
-    if (cols.length < 7) return null;
-    const startIso = cols[4] || "";
-    const hoursComputed = computeHoursToStart(startIso);
-    const hoursToStart = Number.isFinite(hoursComputed) ? hoursComputed : Number(cols[4]);
-
-    return {
-      id: "sc_" + Math.random().toString(36).slice(2, 9),
-      sport: (cols[0] || "football").toLowerCase(),
-      league: cols[1] || "",
-      home: cols[2] || "",
-      away: cols[3] || "",
-      startIso: Number.isFinite(hoursComputed) ? startIso : "",
-      hoursToStart: hoursToStart,
-      odds: Number(cols[5] || 0),
-      probEst: Number(cols[6] || 0),
-      goalsEst: Number(cols[7] || 0),
-      xGEst: Number(cols[8] || 0),
-      cornersEst: Number(cols[9] || 0),
-      cardsEst: Number(cols[10] || 0),
-      htResult: cols[11] || "",
-      ftResult: cols[12] || "",
-      asianMarket: cols[13] || "Азиатска линия",
-      trigger: cols[14] || "Сканирана среща"
-    };
-  }
-
-  function parseInputList(rawText) {
-    const trimmed = String(rawText || "").trim();
-    if (!trimmed) return [];
-    if (trimmed.startsWith("[")) {
-      const arr = JSON.parse(trimmed);
-      if (!Array.isArray(arr)) return [];
-      return arr.map(function (item, idx) {
-        const computed = computeHoursToStart(item.startIso || item.commence_time);
-        return Object.assign({ id: "sc_" + idx + "_" + Date.now() }, item, {
-          sport: String(item.sport || "football").toLowerCase(),
-          hoursToStart: Number.isFinite(computed) ? computed : Number(item.hoursToStart)
-        });
-      });
-    }
-    return trimmed
-      .split(/\r?\n/)
-      .map(function (l) { return l.trim(); })
-      .filter(function (l) { return l && !l.startsWith("#"); })
-      .map(parseCsvLine)
-      .filter(Boolean);
-  }
-
-  async function getInputMatches(mode, feedUrl) {
-    if (mode !== "PROXY_FEED") {
-      return parseInputList(document.getElementById("scRawInput").value);
-    }
-    const p1 = window.SniperPart1;
-    if (!p1 || typeof p1.load !== "function" || typeof p1.buildProxyUrl !== "function") {
-      throw new Error("Липсва връзка към Част 1.");
-    }
-    const st = p1.load();
-    if (!feedUrl || !st.proxyUrl) {
-      throw new Error("Попълни URL на фийда и Прокси URL в Част 1.");
-    }
-    const proxied = p1.buildProxyUrl(feedUrl, st);
-    const resp = await fetch(proxied, { cache: "no-store" });
-    if (!resp.ok) throw new Error("HTTP " + resp.status + " при извличане на програмата.");
-    const txt = await resp.text();
-    return parseInputList(txt);
-  }
-
-  function renderScannerItem(m, reason) {
-    const isRej = Boolean(reason);
-    const probPct = (Number(m.probEst || 0) * 100).toFixed(1);
-    const oddsTxt = Number(m.odds || 0).toFixed(2);
-    return (
-      '<div class="match-item ' + (isRej ? "" : "core-hit") + '">' +
-        '<div class="match-top">' +
-          '<span class="match-title">' + (m.home || "?") + " vs " + (m.away || "?") +
-            ' <span class="sub">(' + (m.league || "?") + " · " + (m.hoursToStart ?? "?") + "ч)</span></span>" +
-          '<span class="badge ' + (isRej ? "bad" : "ok") + '">' + (isRej ? "ОТХВЪРЛЕНА" : "ГОДНА") + "</span>" +
-        "</div>" +
-        '<div class="meta-line">' +
-          '<span class="chip">Спорт: ' + (m.sport || "?") + "</span>" +
-          '<span class="chip">Пазар: ' + (m.asianMarket || "-") + "</span>" +
-          '<span class="chip">Коеф: ' + oddsTxt + "</span>" +
-          '<span class="chip">P: ' + probPct + "%</span>" +
-          '<span class="chip">Голове/xG: ' + (m.goalsEst || 0) + " / " + (m.xGEst || 0) + "</span>" +
-        "</div>" +
-        (isRej ? '<div class="reason-txt">Причина: ' + reason + "</div>" : "") +
-      "</div>"
-    );
-  }
-
-  async function runScanner() {
-    const selectedSport = document.getElementById("scSport").value;
-    const maxHours = Number(document.getElementById("scMaxHours").value || 96);
-    const mode = document.getElementById("scMode").value;
-    const feedUrl = document.getElementById("scFeedUrl").value.trim();
-
-    let rawList = [];
-    try {
-      rawList = await getInputMatches(mode, feedUrl);
-    } catch (err) {
-      document.getElementById("listScRejected").innerHTML = '<div class="reason-txt">' + err.message + "</div>";
-      document.getElementById("cntScRejected").textContent = "1";
-      return;
-    }
-
-    if (!rawList.length) {
-      document.getElementById("listScValid").innerHTML = '<div class="sub" style="margin-top:8px;">Няма въведени редове за сканиране.</div>';
-      document.getElementById("listScRejected").innerHTML = '<div class="sub" style="margin-top:8px;">Няма отхвърлени срещи на входа.</div>';
-      document.getElementById("cntScValid").textContent = "0";
-      document.getElementById("cntScRejected").textContent = "0";
-      return;
-    }
-
-    const validMatches = [];
-    const rejectedHtml = [];
-    const validHtml = [];
-
-    rawList.forEach(function (m) {
-      if (selectedSport !== "ALL" && m.sport !== selectedSport) {
-        rejectedHtml.push(renderScannerItem(m, "Спортът (" + m.sport + ") не съвпада с избрания (" + selectedSport + ")"));
-        return;
-      }
-      const winChk = checkTimeWindow(m, maxHours);
-      if (!winChk.ok) {
-        rejectedHtml.push(renderScannerItem(m, winChk.reason));
-        return;
-      }
-      const statChk = hasRequiredStats(m);
-      if (!statChk.ok) {
-        rejectedHtml.push(renderScannerItem(m, statChk.reason));
-        return;
-      }
-      validMatches.push(m);
-      validHtml.push(renderScannerItem(m, ""));
-    });
-
-    document.getElementById("listScValid").innerHTML = validHtml.join("") || '<div class="sub" style="margin-top:8px;">Няма годни срещи за подаване към Филтър 1.</div>';
-    document.getElementById("listScRejected").innerHTML = rejectedHtml.join("") || '<div class="sub" style="margin-top:8px;">Няма отхвърлени срещи на входа.</div>';
-    document.getElementById("cntScValid").textContent = String(validMatches.length);
-    document.getElementById("cntScRejected").textContent = String(rejectedHtml.length);
-
-    if (window.SniperPart1 && typeof window.SniperPart1.save === "function") {
-      const saved = window.SniperPart1.save({ matches: validMatches });
-      window.dispatchEvent(new CustomEvent("sniper:matchesUpdated", { detail: saved.matches || validMatches }));
-    }
-  }
-
-  document.getElementById("btnRunScanner").addEventListener("click", runScanner);
-
-  document.getElementById("btnClearScanner").addEventListener("click", function () {
-    document.getElementById("scRawInput").value = "";
-    document.getElementById("listScValid").innerHTML = '<div class="sub" style="margin-top:8px;">Изчистено.</div>';
-    document.getElementById("listScRejected").innerHTML = '<div class="sub" style="margin-top:8px;">Няма отхвърлени срещи на входа.</div>';
-    document.getElementById("cntScValid").textContent = "0";
-    document.getElementById("cntScRejected").textContent = "0";
-    if (window.SniperPart1 && typeof window.SniperPart1.save === "function") {
-      const saved = window.SniperPart1.save({ matches: [] });
-      window.dispatchEvent(new CustomEvent("sniper:matchesUpdated", { detail: saved.matches || [] }));
-    }
-  });
-
-  document.getElementById("btnLoadSampleRaw").addEventListener("click", function () {
-    const plus6h = new Date(Date.now() + 6 * 36e5).toISOString();
-    const plus18h = new Date(Date.now() + 18 * 36e5).toISOString();
-    const plus110h = new Date(Date.now() + 110 * 36e5).toISOString();
-    const plus4hNoStats = new Date(Date.now() + 4 * 36e5).toISOString();
-
-    document.getElementById("scRawInput").value = [
-      "football,Bundesliga,Dortmund,Leipzig," + plus6h + ",1.66,0.64,3.0,2.7,10,3.5,1-0,2-1,Отборни голове Над 1.5",
-      "hockey,SHL,Färjestad,Skellefteå," + plus18h + ",1.70,0.64,5.2,5.0,0,2.0,1-1,3-2,Team Total Hockey",
-      "football,Serie A,Inter,Napoli," + plus110h + ",1.64,0.62,2.5,2.4,9,4.0,0-0,2-0,1-во полувреме АХ 0.0",
-      "football,La Liga,Sevilla,Valencia," + plus4hNoStats + ",1.70,0.63,0,0,0,0,,,Отборни голове Над 1.25"
-    ].join("\n");
-  });
-})();
-</script>
-  
-
-<!-- ==================== ЧАСТ 2: ФИЛТЪР 1 (СТАТИСТИКА, АЗИАТСКИ ЛИНИИ & ТРИГЕРИ) ==================== -->
-<style>
-  .phase-banner {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 10px;
-  }
-  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
-  .zone-card {
-    background: linear-gradient(180deg, rgba(24,34,50,0.95), rgba(15,22,34,0.95));
-    border: 1px solid var(--border); border-radius: 12px; padding: 12px;
-  }
-  .zone-card.block-a { border-top: 3px solid var(--accent); }
-  .zone-card.block-b { border-top: 3px solid var(--sniper); }
-  .zone-card.pruned { border-top: 3px solid var(--bad); opacity: 0.92; }
-  .match-item {
-    background: rgba(11,15,23,0.72); border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px; margin-top: 8px;
-  }
-  .match-item.sniper-hit { border-color: var(--sniper); box-shadow: 0 0 0 1px rgba(168,85,247,0.22); }
-  .match-item.core-hit { border-color: rgba(34,197,94,0.55); }
-  .match-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; }
-  .match-title { font-weight: 700; font-size: 0.92rem; }
-  .meta-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
-  .chip {
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
-    padding: 2px 7px; font-size: 0.75rem; color: var(--text);
-  }
-  .reason-txt { margin-top: 6px; font-size: 0.78rem; color: #fca5a5; }
-</style>
-
-<div class="card" id="part2-filter1-card">
-  <h2>Част 2 · 1-ви Филтър (Статистика, Азиатски Линии &amp; Тригери)</h2>
-  <div class="phase-banner">
-    <span class="sub">Отсява срещите още тук: голове/xG, корнери, картони, HT и FT отделно, азиатски линии и прозорци (SHL/NL/Liiga 0–12ч, Props 6–12ч).</span>
-    <button id="btnRunFilter1">Пусни 1-ви филтър</button>
-  </div>
-
-  <div class="grid">
-    <label>Мин. Голове / xG (футбол/хокей)
-      <input id="f1MinGoals" type="number" step="0.1" value="1.5" />
-    </label>
-    <label>Корнери (мин–макс, 0 = без лимит)
-      <input id="f1CornersRange" type="text" value="6-14" />
-    </label>
-    <label>Макс. картони (0 = без лимит)
-      <input id="f1MaxCards" type="number" step="0.5" value="6.5" />
-    </label>
-    <label>Резултат на полувреме (HT)
-      <select id="f1HtFilter">
-        <option value="ANY" selected>Всички (отделен HT)</option>
-        <option value="HOME_LEAD">Домакин води на HT</option>
-        <option value="DRAW">Равенство на HT</option>
-        <option value="AWAY_LEAD">Гост води на HT</option>
-      </select>
-    </label>
-    <label>Краен резултат (FT)
-      <select id="f1FtFilter">
-        <option value="ANY" selected>Всички (отделен FT)</option>
-        <option value="HOME_WIN">Победа домакин (1)</option>
-        <option value="DRAW">Равенство (X)</option>
-        <option value="AWAY_WIN">Победа гост (2)</option>
-      </select>
-    </label>
-    <label>Азиатски линии / Тригер
-      <select id="f1AsianFilter">
-        <option value="ALL_ASIAN" selected>Всички азиатски и тригери</option>
-        <option value="TEAM_GOALS_125_15">Отборни голове Над 1.25 / 1.5</option>
-        <option value="HT_AH_0">1-во полувреме АХ 0.0 (1st Half DNB)</option>
-        <option value="HT2_OVER_10">2-ро полувреме Азиатски Над 1.0</option>
-        <option value="TEAM_TOTAL_NBA_NHL">Team Totals NBA / NHL</option>
-        <option value="PLAYER_PROP_R0">Player Props (Правило №0 · P+R)</option>
-      </select>
-    </label>
-  </div>
-
-  <div class="row-btns">
-    <button class="sec" id="btnAddQuickMatch">+ Добави тестова среща</button>
-    <button class="sec" id="btnTogglePrunedF1">Покажи / Скрий отсетите (1-ви филтър)</button>
-  </div>
-
-  <div class="two-col" style="margin-top:12px;">
-    <div class="zone-card block-a">
-      <div class="match-top">
-        <strong>Блок А · Основни Азиатски Линии &amp; Тригери</strong>
-        <span class="badge ok" id="cntBlockA">0</span>
-      </div>
-      <div id="listBlockA"></div>
-    </div>
-    <div class="zone-card block-b">
-      <div class="match-top">
-        <strong>Блок Б · Специални Линии &amp; Правило №0</strong>
-        <span class="badge sniper" id="cntBlockB">0</span>
-      </div>
-      <div id="listBlockB"></div>
-    </div>
-  </div>
-
-  <div class="zone-card pruned" id="prunedBoxF1" style="margin-top:12px;">
-    <div class="match-top">
-      <strong>Отсети от 1-ви филтър (не влизат като шум напред)</strong>
-      <span class="badge bad" id="cntPrunedF1">0</span>
-    </div>
-    <div id="listPrunedF1"></div>
-  </div>
-</div>
-
-<script>
-// ==================== ЧАСТ 2: ЛОГИКА НА 1-ВИ ФИЛТЪР ====================
-(function () {
-  const PART2_KEY = "sniper_v2_part2_f1";
-
-  function parseHtOutcome(htStr) {
-    const m = String(htStr || "").trim().match(/(\d+)\s*[-:]\s*(\d+)/);
-    if (!m) return "UNKNOWN";
-    const a = Number(m[1]), b = Number(m[2]);
-    if (a > b) return "HOME_LEAD";
-    if (a < b) return "AWAY_LEAD";
-    return "DRAW";
-  }
-
-  function parseFtOutcome(ftStr) {
-    const m = String(ftStr || "").trim().match(/(\d+)\s*[-:]\s*(\d+)/);
-    if (!m) return "UNKNOWN";
-    const a = Number(m[1]), b = Number(m[2]);
-    if (a > b) return "HOME_WIN";
-    if (a < b) return "AWAY_WIN";
-    return "DRAW";
-  }
-
-  function parseCornersRange(val) {
-    const parts = String(val || "0-99").split("-").map(Number);
-    return { min: Number.isFinite(parts[0]) ? parts[0] : 0, max: Number.isFinite(parts[1]) ? parts[1] : 999 };
-  }
-
-  function classifyAsianCategory(m) {
-    const txt = `${m.asianMarket || ""} ${m.trigger || ""} ${m.notes || ""}`.toLowerCase();
-    if (m.prop && m.prop.active) return "PLAYER_PROP_R0";
-    if (txt.includes("1.25") || txt.includes("1.5") || txt.includes("отборни") || txt.includes("team total") && m.sport === "football") return "TEAM_GOALS_125_15";
-    if (txt.includes("1-во полувреме") || txt.includes("1st half") || txt.includes("dnb") || txt.includes("0.0")) return "HT_AH_0";
-    if (txt.includes("2-ро полувреме") || txt.includes("над 1.0") || txt.includes("2nd half")) return "HT2_OVER_10";
-    if (m.sport === "basketball" || m.sport === "hockey" || txt.includes("nba") || txt.includes("nhl")) return "TEAM_TOTAL_NBA_NHL";
-    return "GENERAL_ASIAN";
-  }
-
-  function evaluateFilter1(match, cfg, st) {
-    const p1 = window.SniperPart1;
-    const reasons = [];
-
-    // 1. Европейски хокей SHL, NL, Liiga само 0-12ч преди старта
-    if (!p1.isEuroHockeyWindowValid(match.league, match.hoursToStart)) {
-      reasons.push(`${match.league}: само 0–12ч преди мача (сега ${match.hoursToStart}ч)`);
-    }
-
-    // 2. Правило №0 при Player Props
-    if (match.prop && match.prop.active) {
-      const r0 = p1.checkRuleZeroProp(match.prop);
-      if (!r0.ok) reasons.push(r0.reason);
-    }
-
-    // 3. Минимален праг >60% за азиатските линии
-    const minProb = Number(st.minAsianProb ?? 0.60);
-    if (Number(match.probEst ?? 0) < minProb) {
-      reasons.push(`Вероятност ${(Number(match.probEst || 0) * 100).toFixed(1)}% < ${(minProb * 100).toFixed(0)}%`);
-    }
-
-    // 4. Голове / xG (за футбол и хокей)
-    if (match.sport === "football" || match.sport === "hockey") {
-      const metric = Math.max(Number(match.goalsEst || 0), Number(match.xGEst || 0));
-      if (metric < cfg.minGoals) {
-        reasons.push(`Голове/xG (${metric.toFixed(1)}) < ${cfg.minGoals.toFixed(1)}`);
-      }
-    }
-
-    // 5. Корнери (когато има корнери > 0)
-    if (cfg.corners.max > 0 && Number(match.cornersEst || 0) > 0) {
-      const c = Number(match.cornersEst);
-      if (c < cfg.corners.min || c > cfg.corners.max) {
-        reasons.push(`Корнери (${c}) извън ${cfg.corners.min}–${cfg.corners.max}`);
-      }
-    }
-
-    // 6. Картони
-    if (cfg.maxCards > 0 && Number(match.cardsEst || 0) > cfg.maxCards) {
-      reasons.push(`Картони (${match.cardsEst}) > ${cfg.maxCards}`);
-    }
-
-    // 7. Отделен резултат на полувреме (HT) и отделен краен резултат (FT)
-    const htActual = parseHtOutcome(match.htResult);
-    const ftActual = parseFtOutcome(match.ftResult);
-    if (cfg.htFilter !== "ANY" && htActual !== cfg.htFilter) {
-      reasons.push(`HT (${match.htResult || "?"}) не съвпада с ${cfg.htFilter}`);
-    }
-    if (cfg.ftFilter !== "ANY" && ftActual !== cfg.ftFilter) {
-      reasons.push(`FT (${match.ftResult || "?"}) не съвпада с ${cfg.ftFilter}`);
-    }
-
-    // 8. Азиатска линия / тригер филтър
-    const category = classifyAsianCategory(match);
-    if (cfg.asianFilter !== "ALL_ASIAN" && category !== cfg.asianFilter) {
-      reasons.push(`Пазар (${category}) не съвпада с ${cfg.asianFilter}`);
-    }
-
-    const tier = p1.classifyTier(match.probEst, match.odds);
-    const block = (category === "PLAYER_PROP_R0" || category === "TEAM_TOTAL_NBA_NHL") ? "B" : "A";
-
-    return {
-      passed: reasons.length === 0,
-      reasons,
-      tier,
-      block,
-      category,
-      htActual,
-      ftActual
-    };
-  }
-
-  function renderMatchCard(m, res, isPruned) {
-    const tierBadge = res.tier === "SNIPER_63"
-      ? `<span class="badge sniper">СНАЙПЕР &gt;63%</span>`
-      : (res.passed ? `<span class="badge ok">МИНАЛ 1-ВИ (&gt;60%)</span>` : `<span class="badge bad">ОТСЕЯН</span>`);
-
-    const reasonHtml = !isPruned ? "" :
-      `<div class="reason-txt">Причина: ${res.reasons.join(" · ")}</div>`;
-
-    return `
-      <div class="match-item ${res.passed ? (res.tier === "SNIPER_63" ? "sniper-hit" : "core-hit") : ""}">
-        <div class="match-top">
-          <span class="match-title">${m.home} vs ${m.away} <span class="sub">(${m.league} · ${m.hoursToStart}ч)</span></span>
-          ${tierBadge}
-        </div>
-        <div class="meta-line">
-          <span class="chip">Пазар: ${m.asianMarket || "Азиатска линия"}</span>
-          <span class="chip">Коеф: ${Number(m.odds || 0).toFixed(2)}</span>
-          <span class="chip">P: ${(Number(m.probEst || 0) * 100).toFixed(1)}%</span>
-          <span class="chip">HT: ${m.htResult || "-"} | FT: ${m.ftResult || "-"}</span>
-          <span class="chip">Голове/xG: ${m.goalsEst ?? "-"} / ${m.xGEst ?? "-"}</span>
-          <span class="chip">Корнери: ${m.cornersEst ?? 0} | Картони: ${m.cardsEst ?? 0}</span>
-        </div>
-        ${reasonHtml}
-      </div>
-    `;
-  }
-
-  function runFilter1() {
-    const st = window.SniperPart1.load();
-    const matches = Array.isArray(st.matches) ? st.matches : [];
-    const cfg = {
-      minGoals: Number(document.getElementById("f1MinGoals").value || 0),
-      corners: parseCornersRange(document.getElementById("f1CornersRange").value),
-      maxCards: Number(document.getElementById("f1MaxCards").value || 0),
-      htFilter: document.getElementById("f1HtFilter").value,
-      ftFilter: document.getElementById("f1FtFilter").value,
-      asianFilter: document.getElementById("f1AsianFilter").value
-    };
-
-    const blockA = [], blockB = [], pruned = [], passedList = [];
-
-    matches.forEach((m) => {
-      const res = evaluateFilter1(m, cfg, st);
-      if (res.passed) {
-        const enriched = Object.assign({}, m, { filter1: res });
-        passedList.push(enriched);
-        if (res.block === "B") blockB.push(renderMatchCard(m, res, false));
-        else blockA.push(renderMatchCard(m, res, false));
-      } else {
-        pruned.push(renderMatchCard(m, res, true));
-      }
-    });
-
-    document.getElementById("listBlockA").innerHTML = blockA.join("") || `<div class="sub" style="margin-top:8px;">Няма срещи в Блок А.</div>`;
-    document.getElementById("listBlockB").innerHTML = blockB.join("") || `<div class="sub" style="margin-top:8px;">Няма срещи в Блок Б.</div>`;
-    document.getElementById("listPrunedF1").innerHTML = pruned.join("") || `<div class="sub" style="margin-top:8px;">Няма отсети срещи.</div>`;
-
-    document.getElementById("cntBlockA").textContent = String(blockA.length);
-    document.getElementById("cntBlockB").textContent = String(blockB.length);
-    document.getElementById("cntPrunedF1").textContent = String(pruned.length);
-
-    localStorage.setItem(PART2_KEY, JSON.stringify({ passed: passedList, prunedCount: pruned.length }));
-    window.dispatchEvent(new CustomEvent("sniper:filter1Done", { detail: { passed: passedList, prunedCount: pruned.length } }));
-  }
-
-  document.getElementById("btnRunFilter1").addEventListener("click", runFilter1);
-  document.getElementById("btnTogglePrunedF1").addEventListener("click", () => {
-    const box = document.getElementById("listPrunedF1");
-    box.style.display = box.style.display === "none" ? "block" : "none";
-  });
-  document.getElementById("btnAddQuickMatch").addEventListener("click", () => {
-    const st = window.SniperPart1.load();
-    const next = (st.matches || []).concat([{
-      id: "m_" + Date.now(),
-      sport: "football",
-      league: "Eredivisie",
-      home: "Ajax",
-      away: "Utrecht",
-      hoursToStart: 6,
-      odds: 1.65,
-      probEst: 0.64,
-      goalsEst: 3.1,
-      xGEst: 2.9,
-      cornersEst: 11,
-      cardsEst: 3.5,
-      htResult: "1-0",
-      ftResult: "3-1",
-      asianMarket: "Отборни голове Над 1.5",
-      trigger: "Силен домакин / Офанзивна лига",
-      spread: -1.0,
-      notes: "2-ро полувреме темпо и азиатска линия"
-    }]);
-    window.SniperPart1.save({ matches: next });
-    runFilter1();
-  });
-
-  window.addEventListener("sniper:matchesUpdated", runFilter1);
-  if ((window.SniperPart1.load().matches || []).length > 0) {
-    runFilter1();
-  }
-})();
-</script>
-<!-- ==================== ЧАСТ 3: 2-РИ ФИЛТЪР (МАТЕМАТИКА, EV_LOW, σ & КЕЛИ) ==================== -->
-<style>
-  .zone-card.phase2-ok { border-top: 3px solid var(--ok); }
-  .zone-card.phase2-rej { border-top: 3px solid var(--warn); opacity: 0.94; }
-  .kpi-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .kpi-box {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 8px 10px;
-  }
-  .kpi-box .k-lbl { font-size: 0.72rem; color: var(--muted); }
-  .kpi-box .k-val { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
-</style>
-
-<div class="card" id="part3-filter2-card">
-  <h2>Част 3 · 2-ри Филтър (Математическа Валидация &amp; Риск)</h2>
-  <div class="phase-banner">
-    <span class="sub">Проверява само миналите 1-ви филтър срещи за &gt;60% / снайпер &gt;63%, EV_low, σ, дробен Кели и единици. Отхвърлените отпадат от активния списък.</span>
-    <button id="btnRunFilter2">Пусни 2-ри филтър</button>
-  </div>
-
-  <div class="grid">
-    <label>Мин. EV_low (консервативен)
-      <input id="f2MinEvLow" type="number" step="0.01" value="0.02" />
-    </label>
-    <label>Макс. волатилност (σ)
-      <input id="f2MaxSigma" type="number" step="0.01" value="0.28" />
-    </label>
-    <label>Множител дробен Кели
-      <input id="f2KellyFrac" type="number" step="0.05" min="0.05" max="1" value="0.25" />
-    </label>
-    <label>Макс. % от банкрол на залог
-      <input id="f2MaxBankrollPct" type="number" step="0.5" value="3.0" />
-    </label>
-  </div>
-
-  <div class="kpi-strip" style="margin-top:10px;">
-    <div class="kpi-box">
-      <div class="k-lbl">Одобрени за залог</div>
-      <div class="k-val" id="f2KpiApproved">0</div>
-    </div>
-    <div class="kpi-box">
-      <div class="k-lbl">Снайперски (&gt;63%)</div>
-      <div class="k-val" id="f2KpiSniper">0</div>
-    </div>
-    <div class="kpi-box">
-      <div class="k-lbl">Отсети във Фаза 2</div>
-      <div class="k-val" id="f2KpiRejected">0</div>
-    </div>
-    <div class="kpi-box">
-      <div class="k-lbl">Общ план (€ / Units)</div>
-      <div class="k-val" id="f2KpiExposure">0.00 €</div>
-    </div>
-  </div>
-
-  <div class="two-col">
-    <div class="zone-card phase2-ok">
-      <div class="match-top">
-        <strong>Одобрени Кандидати (Фаза 2)</strong>
-        <span class="badge ok" id="cntPhase2Ok">0</span>
-      </div>
-      <div id="listPhase2Ok"></div>
-    </div>
-    <div class="zone-card phase2-rej">
-      <div class="match-top">
-        <strong>Отсети от 2-ри Филтър (Математика / Риск)</strong>
-        <span class="badge warn" id="cntPhase2Rej">0</span>
-      </div>
-      <div id="listPhase2Rej"></div>
-    </div>
-  </div>
-</div>
-
-<script>
-// ==================== ЧАСТ 3: ЛОГИКА НА 2-РИ МАТЕМАТИЧЕСКИ ФИЛТЪР ====================
-(function () {
-  const PART3_KEY = "sniper_v2_part3_f2";
-
-  function computeMathMetrics(match, cfg2, st) {
-    const p1 = window.SniperPart1;
-    const p = Number(match.probEst || 0);
-    const odds = Number(match.odds || 0);
-
-    // Волатилност sigma на бинарния/азиатския изход и консервативен марж
-    const sigma = Number.isFinite(Number(match.sigmaEst))
-      ? Number(match.sigmaEst)
-      : Math.sqrt(Math.max(0.01, p * (1 - p)));
-
-    // Консервативна вероятност с отчитане на отклонението
-    const pConservative = Math.max(0, Math.min(0.99, p - 0.15 * sigma));
-    const evLow = pConservative * odds - 1;
-
-    // Пълен и дробен Кели: f* = (p*b - q) / b, където b = odds - 1
-    const b = odds - 1;
-    const fullKelly = b > 0 ? Math.max(0, (p * b - (1 - p)) / b) : 0;
-    const fracKelly = fullKelly * cfg2.kellyFrac;
-
-    const bankroll = Number(st.bankroll || 200);
-    const unitSize = Number(st.unitSize || 2.0);
-    const maxEuroByPct = bankroll * (cfg2.maxBankrollPct / 100);
-
-    let stakeEuro = Math.min(bankroll * fracKelly, maxEuroByPct);
-    if (match.prop && match.prop.active) {
-      const propUnits = [1.0, 1.5].includes(Number(match.prop.units)) ? Number(match.prop.units) : 1.0;
-      stakeEuro = Math.min(propUnits * unitSize, maxEuroByPct > 0 ? maxEuroByPct : propUnits * unitSize);
-    }
-    stakeEuro = Math.max(0, Number(stakeEuro.toFixed(2)));
-    const stakeUnits = unitSize > 0 ? Number((stakeEuro / unitSize).toFixed(2)) : 0;
-
-    const tier = p1.classifyTier(p, odds);
-    const reasons = [];
-
-    if (p < Number(st.minAsianProb ?? 0.60)) {
-      reasons.push(`P (${(p * 100).toFixed(1)}%) под прага ${((st.minAsianProb ?? 0.60) * 100).toFixed(0)}%`);
-    }
-    if (odds <= 1.0) {
-      reasons.push("Невалиден коефициент");
-    }
-    if (evLow < cfg2.minEvLow) {
-      reasons.push(`EV_low (${evLow.toFixed(3)}) < ${cfg2.minEvLow.toFixed(3)}`);
-    }
-    if (sigma > cfg2.maxSigma) {
-      reasons.push(`σ (${sigma.toFixed(3)}) > ${cfg2.maxSigma.toFixed(3)}`);
-    }
-    if (stakeEuro <= 0) {
-      reasons.push("Кели / лимит дава 0.00 € залог");
-    }
-
-    return {
-      approved: reasons.length === 0,
-      reasons,
-      tier,
-      sigma: Number(sigma.toFixed(3)),
-      evLow: Number(evLow.toFixed(3)),
-      kellyPct: Number((fracKelly * 100).toFixed(2)),
-      stakeEuro,
-      stakeUnits
-    };
-  }
-
-  function renderPhase2Card(m, math, isApproved) {
-    const badge = isApproved
-      ? (math.tier === "SNIPER_63"
-          ? `<span class="badge sniper">СНАЙПЕР &gt;63% · ${math.stakeUnits}U</span>`
-          : `<span class="badge ok">ОДОБРЕН &gt;60% · ${math.stakeUnits}U</span>`)
-      : `<span class="badge bad">ОТСЕЯН ФАЗА 2</span>`;
-
-    return `
-      <div class="match-item ${isApproved ? (math.tier === "SNIPER_63" ? "sniper-hit" : "core-hit") : ""}">
-        <div class="match-top">
-          <span class="match-title">${m.home} vs ${m.away} <span class="sub">(${m.league} · ${Number(m.odds || 0).toFixed(2)})</span></span>
-          ${badge}
-        </div>
-        <div class="meta-line">
-          <span class="chip">Пазар: ${m.asianMarket || "Азиатска линия"}</span>
-          <span class="chip">P: ${(Number(m.probEst || 0) * 100).toFixed(1)}%</span>
-          <span class="chip">EV_low: ${math.evLow >= 0 ? "+" : ""}${math.evLow.toFixed(3)}</span>
-          <span class="chip">σ: ${math.sigma.toFixed(3)}</span>
-          <span class="chip">Кели: ${math.kellyPct.toFixed(2)}%</span>
-          <span class="chip">Залог: ${math.stakeEuro.toFixed(2)} € (${math.stakeUnits}U)</span>
-        </div>
-        ${!isApproved ? `<div class="reason-txt">Причина: ${math.reasons.join(" · ")}</div>` : ""}
-      </div>
-    `;
-  }
-
-  function getFilter1Passed() {
-    try {
-      const raw = localStorage.getItem("sniper_v2_part2_f1");
-      const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed && parsed.passed) ? parsed.passed : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function runFilter2(customPassedList) {
-    const st = window.SniperPart1.load();
-    const candidates = Array.isArray(customPassedList) ? customPassedList : getFilter1Passed();
-    const cfg2 = {
-      minEvLow: Number(document.getElementById("f2MinEvLow").value || 0.02),
-      maxSigma: Number(document.getElementById("f2MaxSigma").value || 0.28),
-      kellyFrac: Number(document.getElementById("f2KellyFrac").value || 0.25),
-      maxBankrollPct: Number(document.getElementById("f2MaxBankrollPct").value || 3.0)
-    };
-
-    const approvedHtml = [], rejectedHtml = [], approvedItems = [];
-    let sniperCount = 0, totalEuro = 0, totalUnits = 0;
-
-    candidates.forEach((m) => {
-      const math = computeMathMetrics(m, cfg2, st);
-      if (math.approved) {
-        approvedItems.push(Object.assign({}, m, { filter2: math }));
-        approvedHtml.push(renderPhase2Card(m, math, true));
-        if (math.tier === "SNIPER_63") sniperCount += 1;
-        totalEuro += math.stakeEuro;
-        totalUnits += math.stakeUnits;
-      } else {
-        rejectedHtml.push(renderPhase2Card(m, math, false));
-      }
-    });
-
-    document.getElementById("listPhase2Ok").innerHTML = approvedHtml.join("") || `<div class="sub" style="margin-top:8px;">Няма одобрени кандидати след 2-рия филтър.</div>`;
-    document.getElementById("listPhase2Rej").innerHTML = rejectedHtml.join("") || `<div class="sub" style="margin-top:8px;">Няма отсети срещи във Фаза 2.</div>`;
-
-    document.getElementById("cntPhase2Ok").textContent = String(approvedItems.length);
-    document.getElementById("cntPhase2Rej").textContent = String(rejectedHtml.length);
-
-    document.getElementById("f2KpiApproved").textContent = String(approvedItems.length);
-    document.getElementById("f2KpiSniper").textContent = String(sniperCount);
-    document.getElementById("f2KpiRejected").textContent = String(rejectedHtml.length);
-    document.getElementById("f2KpiExposure").textContent = `${totalEuro.toFixed(2)} € (${totalUnits.toFixed(2)}U)`;
-
-    localStorage.setItem(PART3_KEY, JSON.stringify({ approved: approvedItems, totalEuro, totalUnits }));
-    window.dispatchEvent(new CustomEvent("sniper:filter2Done", { detail: { approved: approvedItems, totalEuro, totalUnits } }));
-  }
-
-  document.getElementById("btnRunFilter2").addEventListener("click", () => runFilter2());
-  window.addEventListener("sniper:filter1Done", (ev) => {
-    runFilter2(ev.detail && ev.detail.passed);
-  });
-
-  if (getFilter1Passed().length > 0) {
-    runFilter2();
-  }
-})();
-</script>
-<!-- ==================== ЧАСТ 4: ФАЗА 3 — AI АГЕНТ ЗА СИГНАЛИ & ЛОГ ==================== -->
-<style>
-  .agent-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .sig-box {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px;
-    font-size: 0.78rem;
-  }
-  .sig-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 4px; }
-</style>
-
-<div class="card" id="part4-agent-card">
-  <h2>Част 4 · Фаза 3 — AI Агент за Сигнали &amp; Лог</h2>
-  <div class="phase-banner">
-    <span class="sub">Проверява по маркери за контузии (OUT), Back-to-Back (B2B), вратари, евротурнири през седмицата и Правило №0. Отбелязва честно кога е потвърдено и кога иска ръчна проверка.</span>
-    <div class="row-btns" style="margin-top:0;">
-      <button id="btnRunAgent">Сканирай с AI Агент</button>
-      <button class="sec" id="btnClearLog">Изчисти лога</button>
-    </div>
-  </div>
-
-  <div id="agentResults"></div>
-
-  <div style="margin-top:12px;">
-    <div class="match-top" style="margin-bottom:6px;">
-      <strong>Системен лог (Филтър 1 · Филтър 2 · Фаза 3 AI Агент)</strong>
-      <span class="badge" id="logCountBadge">0 записа</span>
-    </div>
-    <div class="log" id="systemLog"></div>
-  </div>
-</div>
-
-<script>
-// ==================== ЧАСТ 4: ЛОГИКА НА AI АГЕНТА & ЛОГА ====================
-(function () {
-  const logEl = document.getElementById("systemLog");
-  const countEl = document.getElementById("logCountBadge");
-  let logEntries = [];
-
-  function writeLog(msg) {
-    const now = new Date().toLocaleTimeString("bg-BG", { hour12: false });
-    logEntries.unshift(`[${now}] ${msg}`);
-    if (logEntries.length > 120) logEntries.length = 120;
-    logEl.textContent = logEntries.join("\n");
-    countEl.textContent = `${logEntries.length} записа`;
-  }
-
-  function statusBadge(level, text) {
-    const cls = level === "CONFIRMED" ? "ok" : (level === "PARTIAL" ? "warn" : "bad");
-    return `<span class="badge ${cls}">${text}</span>`;
-  }
-
-  function detectBackToBack(targetMatch, allMatches) {
-    const txt = `${targetMatch.trigger || ""} ${targetMatch.notes || ""} ${targetMatch.asianMarket || ""}`.toLowerCase();
-    if (/\b(b2b|back[\s-]?to[\s-]?back|б2б|умора)\b/i.test(txt)) {
-      return { level: "CONFIRMED", label: "ПОТВЪРДЕНО (маркер B2B)", detail: "Открит маркер за B2B / умора в данните на срещата." };
-    }
-
-    if (targetMatch.startIso) {
-      const t0 = Date.parse(targetMatch.startIso);
-      if (Number.isFinite(t0)) {
-        const teams = [targetMatch.home, targetMatch.away].filter(Boolean).map((x) => String(x).toLowerCase());
-        for (const other of allMatches) {
-          if (!other || other.id === targetMatch.id || !other.startIso) continue;
-          const t1 = Date.parse(other.startIso);
-          if (!Number.isFinite(t1)) continue;
-          const diffHours = Math.abs(t0 - t1) / 36e5;
-          const sharesTeam = teams.some((tm) =>
-            String(other.home || "").toLowerCase().includes(tm) || String(other.away || "").toLowerCase().includes(tm)
-          );
-          if (sharesTeam && diffHours > 0 && diffHours <= 30) {
+      <div class="sub" id="p1ConfigStatus"></div>
+    </section>
+
+    <script>
+      (function () {
+        const STORAGE_KEY = "sniper_v2_part1_config";
+
+        function el(id) {
+          return document.getElementById(id);
+        }
+
+        function getDefaultConfig() {
+          return {
+            proxyUrl: "",
+            apiKeys: ["", "", ""],
+            bankroll: 200,
+            unitSize: 2,
+            minProbAsian: 0.6,
+            sniperProb: 0.63
+          };
+        }
+
+        function readConfig() {
+          const def = getDefaultConfig();
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return def;
+            const p = JSON.parse(raw);
             return {
-              level: "CONFIRMED",
-              label: `ПОТВЪРДЕНО (${diffHours.toFixed(1)}ч разлика)`,
-              detail: `Намерен близък мач в списъка (${other.home} vs ${other.away}).`
+              proxyUrl: typeof p.proxyUrl === "string" ? p.proxyUrl : "",
+              apiKeys: [
+                p.apiKeys?.[0] || "",
+                p.apiKeys?.[1] || "",
+                p.apiKeys?.[2] || ""
+              ],
+              bankroll: Number.isFinite(Number(p.bankroll)) ? Number(p.bankroll) : def.bankroll,
+              unitSize: Number.isFinite(Number(p.unitSize)) ? Number(p.unitSize) : def.unitSize,
+              minProbAsian: Number.isFinite(Number(p.minProbAsian)) ? Number(p.minProbAsian) : def.minProbAsian,
+              sniperProb: Number.isFinite(Number(p.sniperProb)) ? Number(p.sniperProb) : def.sniperProb
             };
+          } catch (_) {
+            return def;
           }
         }
-      }
-    }
 
-    return {
-      level: "MANUAL",
-      label: "РЪЧНА ПРОВЕРКА",
-      detail: "Няма директен B2B маркер или втори мач на същия отбор в списъка."
-    };
-  }
+        function maskKeyField(input, hasSaved) {
+          if (!input) return;
+          input.type = "password";
+          input.value = "";
+          input.placeholder = hasSaved ? "•••••••• (записан и скрит)" : "Въведи API ключ";
+        }
 
-  function detectEuroMidweek(match, combinedText) {
-    const txt = `${match.league || ""} ${match.trigger || ""} ${match.notes || ""} ${combinedText || ""}`.toLowerCase();
-    const euroHit = /\b(ucl|champions league|uel|europa league|uecl|conference league|chl|евротурнир|шл|ле|лк)\b/i.test(txt);
-    if (euroHit) {
-      return { level: "CONFIRMED", label: "ПОТВЪРДЕНО (Евро сигнал)", detail: "Открит сигнал за европейски турнир / седмичен цикъл." };
-    }
-    return {
-      level: "MANUAL",
-      label: "РЪЧНА ПРОВЕРКА",
-      detail: "Провери ръчно дали гостът/домакинът е играл тежък европейски мач през седмицата (важно за 1-во полувреме АХ 0.0)."
-    };
-  }
+        function renderConfigToUi() {
+          const cfg = readConfig();
+          if (el("p1ProxyUrl")) el("p1ProxyUrl").value = cfg.proxyUrl;
+          maskKeyField(el("p1ApiKey1"), Boolean(cfg.apiKeys[0]));
+          maskKeyField(el("p1ApiKey2"), Boolean(cfg.apiKeys[1]));
+          maskKeyField(el("p1ApiKey3"), Boolean(cfg.apiKeys[2]));
 
-  function detectInjuryOut(match, combinedText) {
-    const txt = `${match.trigger || ""} ${match.notes || ""} ${match.asianMarket || ""} ${combinedText || ""}`;
-    const hasMarker = /\b(out|injury|injured|doubtful|questionable|контуз|отсъств|липсва)\b/i.test(txt);
-    const hasEntity = Boolean(
-      (match.prop && (match.prop.player || match.prop.missingStar)) ||
-      (match.home && new RegExp(match.home.split(" ")[0], "i").test(txt)) ||
-      (match.away && new RegExp(match.away.split(" ")[0], "i").test(txt))
-    );
+          if (el("p1Bankroll")) el("p1Bankroll").value = cfg.bankroll;
+          if (el("p1UnitSize")) el("p1UnitSize").value = cfg.unitSize;
+          if (el("p1MinProbAsian")) el("p1MinProbAsian").value = cfg.minProbAsian;
+          if (el("p1SniperProb")) el("p1SniperProb").value = cfg.sniperProb;
 
-    if (hasMarker && hasEntity) {
-      return { level: "CONFIRMED", label: "ПОТВЪРДЕНО (OUT/Травма)", detail: "Открит маркер за отсъствие/контузия в комбинация с отбор/играч." };
-    }
-    if (hasMarker) {
-      return { level: "PARTIAL", label: "ЧАСТИЧЕН СИГНАЛ", detail: "Има дума за контузия/отсъствие, но иска потвърждение за конкретен играч/отбор." };
-    }
-    return { level: "MANUAL", label: "РЪЧНА ПРОВЕРКА", detail: "Няма потвърден OUT/контузия в наличния текст/емисии." };
-  }
+          const activeKeys = cfg.apiKeys.filter(Boolean).length;
+          if (el("p1ConfigStatus")) {
+            el("p1ConfigStatus").textContent =
+              `Прокси: ${cfg.proxyUrl ? "активно" : "не е зададено"} · Активни API ключове: ${activeKeys}/3 · Банкрол: ${cfg.bankroll} € · Unit: ${cfg.unitSize} €`;
+          }
 
-  function detectGoalie(match, combinedText) {
-    if (match.sport !== "hockey") {
-      return { level: "PARTIAL", label: "НЕ Е ХОКЕЙ", detail: "Проверката за вратари е насочена към NHL / SHL / NL / Liiga / CHL." };
-    }
-    const txt = `${match.trigger || ""} ${match.notes || ""} ${combinedText || ""}`;
-    if (/\b(goalie|goaltender|backup|starter|starting|вратар|резерв)\b/i.test(txt)) {
-      return { level: "CONFIRMED", label: "ПОТВЪРДЕНО (Вратар)", detail: "Открит сигнал за стартов/резервен вратар." };
-    }
-    return { level: "MANUAL", label: "РЪЧНА ПРОВЕРКА", detail: "Провери стартовия/резервния вратар преди мача." };
-  }
+          window.SniperConfig = cfg;
+          document.dispatchEvent(new CustomEvent("sniper:configUpdated", { detail: cfg }));
+        }
 
-  function detectRuleZeroStatus(match, injurySig) {
-    if (!match.prop || !match.prop.active) {
-      return { level: "PARTIAL", label: "СТАНДАРТЕН ПАЗАР", detail: "Не е Player Prop по Правило №0." };
-    }
-    const chk = window.SniperPart1.checkRuleZeroProp(match.prop);
-    if (!chk.ok) {
-      return { level: "MANUAL", label: "БЛОКИРАНО / РЪЧНО", detail: chk.reason };
-    }
-    if (injurySig.level === "CONFIRMED" || match.prop.outConfirmed) {
-      return { level: "CONFIRMED", label: "ПОТВЪРДЕНО (Правило №0)", detail: "Прозорец 6–12ч, коеф. 1.65–1.80, хендикап ≤12.5 и OUT сигнал ОК." };
-    }
-    return { level: "MANUAL", label: "ИЗИСКВА ПОТВЪРЖДЕНИЕ", detail: "Потвърди официално OUT на титуляра в прозореца 6–12ч." };
-  }
+        function saveConfig() {
+          const prev = readConfig();
+          const proxyUrl = el("p1ProxyUrl") ? el("p1ProxyUrl").value.trim() : prev.proxyUrl;
 
-  async function fetchExternalSignals(match, st) {
-    const sources = []
-      .concat((st.sources && st.sources.footballNews) || [])
-      .concat((st.sources && st.sources.basketballNews) || [])
-      .concat((st.sources && st.sources.hockeyNews) || []);
+          const rawK1 = el("p1ApiKey1")?.value.trim();
+          const rawK2 = el("p1ApiKey2")?.value.trim();
+          const rawK3 = el("p1ApiKey3")?.value.trim();
 
-    if (!st.proxyUrl || sources.length === 0) {
-      return "";
-    }
+          const nextCfg = {
+            proxyUrl,
+            apiKeys: [
+              rawK1 || prev.apiKeys[0] || "",
+              rawK2 || prev.apiKeys[1] || "",
+              rawK3 || prev.apiKeys[2] || ""
+            ],
+            bankroll: Number(el("p1Bankroll")?.value) || prev.bankroll,
+            unitSize: Number(el("p1UnitSize")?.value) || prev.unitSize,
+            minProbAsian: Number(el("p1MinProbAsian")?.value) || prev.minProbAsian,
+            sniperProb: Number(el("p1SniperProb")?.value) || prev.sniperProb
+          };
 
-    const picked = sources.slice(0, 2);
-    let collected = "";
-    for (const src of picked) {
-      try {
-        const proxied = window.SniperPart1.buildProxyUrl(src, st);
-        const resp = await fetch(proxied, { cache: "no-store" });
-        if (!resp.ok) continue;
-        const raw = await resp.text();
-        const clean = raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 6000);
-        collected += " " + clean;
-      } catch (_) {
-        // Игнорираме блокирани/CORS емисии и минаваме честно към ръчна проверка
-      }
-    }
-    return collected.trim();
-  }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextCfg));
+          renderConfigToUi();
+          if (el("p1ConfigStatus")) {
+            el("p1ConfigStatus").textContent =
+              `Записано успешно. Ключовете са скрити (${nextCfg.apiKeys.filter(Boolean).length}/3 активни).`;
+          }
+        }
 
-  function getTargetsForAgent() {
-    try {
-      const f2Raw = localStorage.getItem("sniper_v2_part3_f2");
-      const f2 = f2Raw ? JSON.parse(f2Raw) : null;
-      if (f2 && Array.isArray(f2.approved) && f2.approved.length > 0) return f2.approved;
+        function revealKeys() {
+          const cfg = readConfig();
+          [1, 2, 3].forEach((idx) => {
+            const inp = el("p1ApiKey" + idx);
+            if (inp) {
+              inp.type = "text";
+              inp.value = cfg.apiKeys[idx - 1] || "";
+            }
+          });
+        }
 
-      const f1Raw = localStorage.getItem("sniper_v2_part2_f1");
-      const f1 = f1Raw ? JSON.parse(f1Raw) : null;
-      if (f1 && Array.isArray(f1.passed) && f1.passed.length > 0) return f1.passed;
-    } catch (_) {}
-    return window.SniperPart1.load().matches || [];
-  }
+        function clearKeys() {
+          const cfg = readConfig();
+          cfg.apiKeys = ["", "", ""];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+          renderConfigToUi();
+        }
 
-  async function runAiAgent() {
-    const st = window.SniperPart1.load();
-    const allMatches = st.matches || [];
-    const targets = getTargetsForAgent();
-    const container = document.getElementById("agentResults");
-
-    if (targets.length === 0) {
-      container.innerHTML = `<div class="sub">Няма срещи за сканиране във Фаза 3. Зареди или пусни Филтър 1 и Филтър 2.</div>`;
-      writeLog("Фаза 3: няма активни срещи за сканиране.");
-      return;
-    }
-
-    writeLog(`Фаза 3 стартира сканиране за ${targets.length} срещи...`);
-    const cardsHtml = [];
-
-    for (const m of targets) {
-      const extText = await fetchExternalSignals(m, st);
-      const b2b = detectBackToBack(m, allMatches);
-      const euro = detectEuroMidweek(m, extText);
-      const inj = detectInjuryOut(m, extText);
-      const goalie = detectGoalie(m, extText);
-      const r0 = detectRuleZeroStatus(m, inj);
-
-      writeLog(`AI [${m.home} vs ${m.away}] -> Травми: ${inj.label} | B2B: ${b2b.label} | Вратар: ${goalie.label} | Евро: ${euro.label} | Правило №0: ${r0.label}`);
-
-      cardsHtml.push(`
-        <div class="match-item">
-          <div class="match-top">
-            <span class="match-title">${m.home} vs ${m.away} <span class="sub">(${m.league} · ${m.asianMarket || "Линия"})</span></span>
-            <span class="badge">AI Сигнали</span>
-          </div>
-          <div class="agent-grid">
-            <div class="sig-box">
-              <div class="sig-head"><span>1. Контузии / OUT</span>${statusBadge(inj.level, inj.label)}</div>
-              <div class="sub">${inj.detail}</div>
-            </div>
-            <div class="sig-box">
-              <div class="sig-head"><span>2. Back-to-Back</span>${statusBadge(b2b.level, b2b.label)}</div>
-              <div class="sub">${b2b.detail}</div>
-            </div>
-            <div class="sig-box">
-              <div class="sig-head"><span>3. Вратари</span>${statusBadge(goalie.level, goalie.label)}</div>
-              <div class="sub">${goalie.detail}</div>
-            </div>
-            <div class="sig-box">
-              <div class="sig-head"><span>4. Евротурнири</span>${statusBadge(euro.level, euro.label)}</div>
-              <div class="sub">${euro.detail}</div>
-            </div>
-            <div class="sig-box">
-              <div class="sig-head"><span>5. Правило №0</span>${statusBadge(r0.level, r0.label)}</div>
-              <div class="sub">${r0.detail}</div>
-            </div>
-          </div>
-        </div>
-      `);
-    }
-
-    container.innerHTML = cardsHtml.join("");
-  }
-
-  document.getElementById("btnRunAgent").addEventListener("click", runAiAgent);
-  document.getElementById("btnClearLog").addEventListener("click", () => {
-    logEntries = [];
-    logEl.textContent = "";
-    countEl.textContent = "0 записа";
-  });
-
-  window.addEventListener("sniper:filter1Done", (ev) => {
-    const d = ev.detail || {};
-    writeLog(`1-ви филтър приключи: ${Array.isArray(d.passed) ? d.passed.length : 0} преминали, ${d.prunedCount || 0} отсети.`);
-  });
-
-  window.addEventListener("sniper:filter2Done", (ev) => {
-    const d = ev.detail || {};
-    const appLen = Array.isArray(d.approved) ? d.approved.length : 0;
-    writeLog(`2-ри филтър приключи: ${appLen} одобрени за залог (${Number(d.totalEuro || 0).toFixed(2)} €).`);
-  });
-
-  writeLog("Системата Betting Sniper v2 е готова за тестване (Части 1–4 заредени).");
-})();
-</script>
+        document.addEventListener("DOMContentLoaded", () => {
+          renderConfigToUi();
+          el("btnSavePart1Config")?.addEventListener("click", saveConfig);
+          el("btnShowPart1Keys")?.addEventListener("click", revealKeys);
+          el("btnClearPart1Keys")?.addEventListener("click", clearKeys);
+        });
+      })();
+    </script>
