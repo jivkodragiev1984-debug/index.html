@@ -1535,3 +1535,605 @@
     })();
   </script>
 </div>
+<!-- =====================================================================
+     BETTING SNIPER v2 — PART 3: FILTERING (11 POINTS + MULTI-LAYER RISK),
+     MANUAL OVERRIDE FOR REJECTED MATCHES (AI / SELF-CHECK) & ACTIVITY LOG
+     ===================================================================== -->
+<div id="bs2-part3-root" class="bs2-p3-wrap">
+  <style>
+    .bs2-p3-wrap, .bs2-p3-wrap * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    .bs2-p3-wrap {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #172033;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ok: #15803d;
+      --warn: #b45309;
+      --bad: #991b1b;
+      --violet: #6d28d9;
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      border-radius: 0;
+      border: 0;
+      overflow-x: hidden;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .bs2-p3-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    .bs2-p3-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .bs2-p3-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .bs2-p3-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    .bs2-p3-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .bs2-p3-btn > span:first-child {
+      min-width: 0;
+      flex: 1 1 auto;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .bs2-p3-btn:hover {
+      border-color: #3b82f6;
+    }
+    .bs2-p3-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      justify-content: center;
+      text-align: center;
+    }
+    .bs2-p3-btn.primary:hover {
+      background: var(--accent-hover);
+    }
+    .bs2-p3-btn.active {
+      background: #1e3a8a;
+      border-color: #60a5fa;
+    }
+    .bs2-p3-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .bs2-p3-mini {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1 1 auto;
+      text-align: center;
+    }
+    .bs2-p3-mini.ai {
+      background: var(--violet);
+      border-color: #8b5cf6;
+      color: #fff;
+    }
+    .bs2-p3-mini.self {
+      background: #0f766e;
+      border-color: #14b8a6;
+      color: #fff;
+    }
+    .bs2-p3-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .bs2-p3-badge.ok {
+      color: #4ade80;
+      border-color: #15803d;
+    }
+    .bs2-p3-badge.bad {
+      color: #fca5a5;
+      border-color: #991b1b;
+    }
+    .bs2-p3-badge.manual {
+      color: #d8b4fe;
+      border-color: #7c3aed;
+    }
+    .bs2-p3-match {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bs2-p3-match-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .bs2-p3-meta {
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .bs2-p3-reason {
+      font-size: 12px;
+      color: #fecaca;
+      background: rgba(153, 27, 27, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 7px 9px;
+      border-radius: 8px;
+    }
+    .bs2-p3-override {
+      font-size: 12px;
+      color: #e9d5ff;
+      background: rgba(109, 40, 217, 0.22);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      padding: 7px 9px;
+      border-radius: 8px;
+    }
+    .bs2-p3-status {
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      white-space: pre-line;
+      max-height: 340px;
+      overflow-y: auto;
+      word-break: break-word;
+    }
+    .bs2-p3-hidden {
+      display: none !important;
+    }
+  </style>
+
+  <div class="bs2-p3-stack">
+    <div class="bs2-p3-card">
+      <h2 class="bs2-p3-title">Betting Sniper v2 — Part 3: 11-Point &amp; Risk Filter + Manual Override</h2>
+      <p class="bs2-p3-sub">Evaluates collected fixtures across 11 criteria and multi-layer risk rules. Rejected fixtures stay accessible for manual selection to AI or self-check, with full activity logging.</p>
+
+      <button type="button" id="p3-btn-run" class="bs2-p3-btn primary">Run 11-Point &amp; Risk Filter on Collected Pool</button>
+      <button type="button" id="p3-btn-sample" class="bs2-p3-btn">
+        <span>Load Sample Matches for Standalone QA Check</span>
+        <span>QA TEST</span>
+      </button>
+
+      <button type="button" class="bs2-p3-btn active" data-p3-tab="passed">
+        <span>Passed — Approved by 11-Point &amp; Risk Filter</span>
+        <span id="p3-cnt-passed" class="bs2-p3-badge ok">0</span>
+      </button>
+      <button type="button" class="bs2-p3-btn" data-p3-tab="rejected">
+        <span>Rejected / Filtered Out (Manual Select -> AI / Self)</span>
+        <span id="p3-cnt-rejected" class="bs2-p3-badge bad">0</span>
+      </button>
+      <button type="button" class="bs2-p3-btn" data-p3-tab="manual">
+        <span>Manually Selected (AI / Self-Check Queue)</span>
+        <span id="p3-cnt-manual" class="bs2-p3-badge manual">0</span>
+      </button>
+      <button type="button" class="bs2-p3-btn" data-p3-tab="log">
+        <span>Filter &amp; Manual Override Activity Log</span>
+        <span>LOG</span>
+      </button>
+    </div>
+
+    <div id="p3-sec-passed" class="bs2-p3-card">
+      <h3 class="bs2-p3-title">Passed Matches (Auto-Approved)</h3>
+      <div id="p3-list-passed" class="bs2-p3-stack"></div>
+    </div>
+
+    <div id="p3-sec-rejected" class="bs2-p3-card bs2-p3-hidden">
+      <h3 class="bs2-p3-title">Filtered-Out Matches (Select Manually for AI or Self-Check)</h3>
+      <div id="p3-list-rejected" class="bs2-p3-stack"></div>
+    </div>
+
+    <div id="p3-sec-manual" class="bs2-p3-card bs2-p3-hidden">
+      <h3 class="bs2-p3-title">Manually Selected Matches (AI &amp; Self-Check)</h3>
+      <div id="p3-list-manual" class="bs2-p3-stack"></div>
+    </div>
+
+    <div id="p3-sec-log" class="bs2-p3-card bs2-p3-hidden">
+      <h3 class="bs2-p3-title">Activity Log (Filters, Manual Picks, AI &amp; Self-Check)</h3>
+      <div id="p3-log" class="bs2-p3-status">Idle. Waiting for collected pool or filter run.</div>
+    </div>
+
+    <div class="bs2-p3-card">
+      <button type="button" id="p3-btn-send-ai" class="bs2-p3-btn primary">Dispatch Passed + Manual AI Picks to Next Phase</button>
+      <div id="p3-status" class="bs2-p3-status">No filter run yet.</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STAT_KEYS = ["xg", "corners", "cards", "form20", "h2h", "lineups", "referee"];
+
+      const p3State = {
+        tab: "passed",
+        passed: [],
+        rejected: [],
+        manualSelected: [],
+        logs: []
+      };
+
+      const el = {
+        btnRun: document.getElementById("p3-btn-run"),
+        btnSample: document.getElementById("p3-btn-sample"),
+        btnSendAi: document.getElementById("p3-btn-send-ai"),
+        cntPassed: document.getElementById("p3-cnt-passed"),
+        cntRejected: document.getElementById("p3-cnt-rejected"),
+        cntManual: document.getElementById("p3-cnt-manual"),
+        listPassed: document.getElementById("p3-list-passed"),
+        listRejected: document.getElementById("p3-list-rejected"),
+        listManual: document.getElementById("p3-list-manual"),
+        logBox: document.getElementById("p3-log"),
+        status: document.getElementById("p3-status")
+      };
+
+      function addLog(msg) {
+        const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
+        p3State.logs.unshift(line);
+        if (p3State.logs.length > 250) p3State.logs.pop();
+        el.logBox.textContent = p3State.logs.join("\n");
+        window.BS2ActivityLog = p3State.logs.slice();
+      }
+
+      function hasValue(val) {
+        return val !== null && val !== undefined && String(val).trim() !== "";
+      }
+
+      function getMissing(match) {
+        const st = match?.stats || {};
+        return STAT_KEYS.filter((k) => !hasValue(st[k]));
+      }
+
+      // 11-point evaluation + multi-layer risk screening
+      function evaluateMatch(match) {
+        const st = match.stats || {};
+        const missing = getMissing(match);
+        const odds = Number(match.odds || 0);
+        const kickoffMs = Date.parse(match.kickoffIso || "");
+        const now = Date.now();
+        const inWindow = !Number.isNaN(kickoffMs)
+          ? kickoffMs > now - 3600 * 1000 && kickoffMs <= now + 120 * 3600 * 1000
+          : true;
+
+        const checks = [
+          { id: 1, name: "Valid market & odds (>= 1.25)", ok: Boolean(match.market) && odds >= 1.25 && odds <= 15 },
+          { id: 2, name: "Kickoff inside active scan window", ok: inWindow },
+          { id: 3, name: "Home & Away teams identified", ok: hasValue(match.homeTeam) && hasValue(match.awayTeam) },
+          { id: 4, name: "Recent form available (form20)", ok: hasValue(st.form20) },
+          { id: 5, name: "Head-to-head profile available (h2h)", ok: hasValue(st.h2h) },
+          { id: 6, name: "Lineup / readiness status available", ok: hasValue(st.lineups) },
+          { id: 7, name: "xG / attacking metric available", ok: hasValue(st.xg) || match.sport !== "football" },
+          { id: 8, name: "Match volume / corners metric available", ok: hasValue(st.corners) || match.sport !== "football" },
+          { id: 9, name: "Discipline / cards metric available", ok: hasValue(st.cards) || match.sport !== "football" },
+          { id: 10, name: "Referee / official context available", ok: hasValue(st.referee) || match.sport === "basketball" },
+          { id: 11, name: "Multi-source trace or scanner points >= 7", ok: (Array.isArray(match.sourcesUsed) && match.sourcesUsed.length >= 1) || Number(match.pointsPassed || 0) >= 7 }
+        ];
+
+        const passedPoints = checks.filter((c) => c.ok).length;
+        const failedNames = checks.filter((c) => !c.ok).map((c) => `#${c.id} ${c.name}`);
+
+        // Multi-layer risk check
+        const riskFlags = [];
+        if (odds > 4.5) riskFlags.push(`High odds risk (${odds})`);
+        if (missing.length >= 3) riskFlags.push(`High missing-data risk (${missing.join(", ")})`);
+        if (match.tier === "LEVEL_B" && missing.some((f) => ["xg", "lineups"].includes(f))) {
+          riskFlags.push("Critical Level-B stat missing");
+        }
+
+        const approved = passedPoints >= 8 && riskFlags.length === 0 && odds >= 1.25;
+        const reasons = [];
+        if (passedPoints < 8) reasons.push(`Points ${passedPoints}/11 (min 8): ${failedNames.join("; ")}`);
+        if (riskFlags.length) reasons.push(`Risk layer: ${riskFlags.join("; ")}`);
+        if (!approved && !reasons.length) reasons.push("Did not meet filter threshold");
+
+        return {
+          approved,
+          passedPoints,
+          totalPoints: 11,
+          missing,
+          riskFlags,
+          reasons
+        };
+      }
+
+      function getIncomingPool() {
+        if (Array.isArray(window.BS2Filter1Input) && window.BS2Filter1Input.length) {
+          return window.BS2Filter1Input;
+        }
+        if (Array.isArray(window.BS2CollectedPool) && window.BS2CollectedPool.length) {
+          return window.BS2CollectedPool;
+        }
+        return [];
+      }
+
+      function runFilter(poolOverride = null) {
+        const sourcePool = Array.isArray(poolOverride) ? poolOverride : getIncomingPool();
+        if (!sourcePool.length) {
+          el.status.textContent = "No collected fixtures found in Part 2. Run Part 2 or click 'Load Sample Matches for Standalone QA Check'.";
+          addLog("FILTER SKIPPED -> No input fixtures available.");
+          return;
+        }
+
+        const passed = [];
+        const rejected = [];
+
+        sourcePool.forEach((rawMatch, idx) => {
+          const match = {
+            ...rawMatch,
+            id: rawMatch.id || `m_${idx}_${Date.now()}`
+          };
+          const evalRes = evaluateMatch(match);
+          const enriched = {
+            ...match,
+            filterEval: evalRes
+          };
+
+          if (evalRes.approved) {
+            passed.push(enriched);
+          } else {
+            rejected.push(enriched);
+          }
+        });
+
+        p3State.passed = passed;
+        p3State.rejected = rejected;
+
+        // Keep previously manually picked items if they still exist in rejected
+        const rejectedMap = new Map(rejected.map((m) => [m.id, m]));
+        p3State.manualSelected = p3State.manualSelected
+          .filter((item) => rejectedMap.has(item.id))
+          .map((item) => ({ ...rejectedMap.get(item.id), overrideMode: item.overrideMode, overrideAt: item.overrideAt }));
+
+        window.BS2FilterOutput = {
+          passed: p3State.passed,
+          rejected: p3State.rejected,
+          manualSelected: p3State.manualSelected,
+          timestamp: Date.now()
+        };
+        window.dispatchEvent(new CustomEvent("bs2:filter-complete", { detail: window.BS2FilterOutput }));
+
+        renderAll();
+        const msg = `Filter complete on ${sourcePool.length} fixtures -> Passed: ${passed.length}, Rejected: ${rejected.length}, Manual picks: ${p3State.manualSelected.length}.`;
+        el.status.textContent = msg;
+        addLog(msg);
+      }
+
+      function manualPickMatch(matchId, mode) {
+        const target = p3State.rejected.find((m) => m.id === matchId);
+        if (!target) return;
+
+        const existingIdx = p3State.manualSelected.findIndex((m) => m.id === matchId);
+        const entry = {
+          ...target,
+          overrideMode: mode, // "AI" or "SELF"
+          overrideAt: new Date().toISOString()
+        };
+
+        if (existingIdx >= 0) {
+          p3State.manualSelected[existingIdx] = entry;
+        } else {
+          p3State.manualSelected.unshift(entry);
+        }
+
+        window.BS2ManualOverrideQueue = p3State.manualSelected.slice();
+        window.dispatchEvent(new CustomEvent("bs2:manual-override", { detail: { match: entry, queue: p3State.manualSelected } }));
+
+        const modeLabel = mode === "AI" ? "Sent to AI Check" : "Marked for Self-Check";
+        const reasonsText = (target.filterEval?.reasons || []).join(" | ") || "Filtered out";
+        addLog(`MANUAL PICK [${mode}] -> ${target.homeTeam} vs ${target.awayTeam} (${target.sport}) | Original drop reason: ${reasonsText} | Action: ${modeLabel}.`);
+        el.status.textContent = `${modeLabel}: ${target.homeTeam} vs ${target.awayTeam} (logged in Activity Log).`;
+        renderAll();
+      }
+
+      function renderAll() {
+        el.cntPassed.textContent = String(p3State.passed.length);
+        el.cntRejected.textContent = String(p3State.rejected.length);
+        el.cntManual.textContent = String(p3State.manualSelected.length);
+
+        const manualById = new Map(p3State.manualSelected.map((m) => [m.id, m]));
+
+        el.listPassed.innerHTML = p3State.passed.length
+          ? p3State.passed.slice(0, 40).map((m) => `
+              <div class="bs2-p3-match">
+                <div class="bs2-p3-match-top">
+                  <span>${m.homeTeam} vs ${m.awayTeam}</span>
+                  <span class="bs2-p3-badge ok">${m.filterEval.passedPoints}/11 PTS • PASS</span>
+                </div>
+                <div class="bs2-p3-meta">${m.sport.toUpperCase()} | ${m.league} | ${m.market} @ ${m.odds}</div>
+                <div class="bs2-p3-meta">Missing stats: ${m.filterEval.missing.length ? m.filterEval.missing.join(", ") : "None"}</div>
+              </div>
+            `).join("")
+          : `<div class="bs2-p3-meta">No passed matches yet.</div>`;
+
+        el.listRejected.innerHTML = p3State.rejected.length
+          ? p3State.rejected.slice(0, 50).map((m) => {
+              const picked = manualById.get(m.id);
+              const reasonText = (m.filterEval?.reasons || []).join(" • ") || "Filtered out";
+              return `
+                <div class="bs2-p3-match">
+                  <div class="bs2-p3-match-top">
+                    <span>${m.homeTeam} vs ${m.awayTeam}</span>
+                    <span class="bs2-p3-badge bad">${m.filterEval.passedPoints}/11 PTS • REJECTED</span>
+                  </div>
+                  <div class="bs2-p3-meta">${m.sport.toUpperCase()} | ${m.league} | ${m.market} @ ${m.odds}</div>
+                  <div class="bs2-p3-reason">Drop reason: ${reasonText}</div>
+                  ${picked ? `<div class="bs2-p3-override">Manual status: ${picked.overrideMode === "AI" ? "Queued for AI Research" : "Marked for Self-Check"}</div>` : ""}
+                  <div class="bs2-p3-action-row">
+                    <button type="button" class="bs2-p3-mini ai" data-p3-pick="${m.id}" data-p3-mode="AI">Pick Manually -> AI</button>
+                    <button type="button" class="bs2-p3-mini self" data-p3-pick="${m.id}" data-p3-mode="SELF">Pick Manually -> Self-Check</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div class="bs2-p3-meta">No rejected matches in current run.</div>`;
+
+        el.listManual.innerHTML = p3State.manualSelected.length
+          ? p3State.manualSelected.map((m) => `
+              <div class="bs2-p3-match">
+                <div class="bs2-p3-match-top">
+                  <span>${m.homeTeam} vs ${m.awayTeam}</span>
+                  <span class="bs2-p3-badge manual">${m.overrideMode === "AI" ? "MANUAL -> AI" : "MANUAL -> SELF"}</span>
+                </div>
+                <div class="bs2-p3-meta">${m.sport.toUpperCase()} | ${m.league} | ${m.market} @ ${m.odds}</div>
+                <div class="bs2-p3-reason">Original drop reason: ${(m.filterEval?.reasons || []).join(" • ")}</div>
+              </div>
+            `).join("")
+          : `<div class="bs2-p3-meta">No rejected matches manually selected yet.</div>`;
+
+        el.listRejected.querySelectorAll("[data-p3-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-p3-pick");
+            const mode = btn.getAttribute("data-p3-mode");
+            manualPickMatch(id, mode);
+          });
+        });
+      }
+
+      function loadStandaloneQaSample() {
+        const now = Date.now();
+        const sample = [
+          {
+            id: "qa_pass_1",
+            sport: "football",
+            league: "England Premier League",
+            homeTeam: "Arsenal",
+            awayTeam: "Brighton",
+            kickoffIso: new Date(now + 4 * 3600 * 1000).toISOString(),
+            market: "Asian Handicap -0.5",
+            odds: 1.78,
+            pointsPassed: 9,
+            sourcesUsed: ["Football-Data E0 CSV", "Understat"],
+            stats: { xg: 1.85, corners: 10.4, cards: 3.6, form20: "W-W-D-W", h2h: "3-1-1", lineups: "Confirmed", referee: "M. Oliver" }
+          },
+          {
+            id: "qa_rej_risk_1",
+            sport: "football",
+            league: "England Premier League",
+            homeTeam: "Nott'm Forest",
+            awayTeam: "Man City",
+            kickoffIso: new Date(now + 6 * 3600 * 1000).toISOString(),
+            market: "Asian Handicap -0.5",
+            odds: 5.1,
+            pointsPassed: 7,
+            sourcesUsed: ["Football-Data E0 CSV"],
+            stats: { xg: 1.2, corners: 9.2, cards: 4.1, form20: "L-W-D-L", h2h: "1-0-4", lineups: "Expected", referee: null }
+          },
+          {
+            id: "qa_rej_stats_2",
+            sport: "hockey",
+            league: "NHL",
+            homeTeam: "Toronto Maple Leafs",
+            awayTeam: "Boston Bruins",
+            kickoffIso: new Date(now + 8 * 3600 * 1000).toISOString(),
+            market: "Moneyline",
+            odds: 1.95,
+            pointsPassed: 5,
+            sourcesUsed: ["NHL Schedule API"],
+            stats: { xg: null, corners: null, cards: null, form20: "W-L-W", h2h: null, lineups: null, referee: null }
+          }
+        ];
+        addLog("Loaded 3 standalone QA sample matches (1 strong pass, 2 filtered out with drop reasons).");
+        runFilter(sample);
+      }
+
+      const p3Tabs = {
+        passed: document.getElementById("p3-sec-passed"),
+        rejected: document.getElementById("p3-sec-rejected"),
+        manual: document.getElementById("p3-sec-manual"),
+        log: document.getElementById("p3-sec-log")
+      };
+
+      document.querySelectorAll("[data-p3-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const t = btn.getAttribute("data-p3-tab");
+          p3State.tab = t;
+          document.querySelectorAll("[data-p3-tab]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          Object.entries(p3Tabs).forEach(([k, sec]) => {
+            sec.classList.toggle("bs2-p3-hidden", k !== t);
+          });
+        });
+      });
+
+      el.btnRun.addEventListener("click", () => runFilter());
+      el.btnSample.addEventListener("click", loadStandaloneQaSample);
+      el.btnSendAi.addEventListener("click", () => {
+        const aiPicks = p3State.manualSelected.filter((m) => m.overrideMode === "AI");
+        const combined = [...p3State.passed, ...aiPicks];
+        window.BS2AiInput = combined;
+        window.dispatchEvent(new CustomEvent("bs2:send-to-ai", { detail: { passed: p3State.passed, manualAi: aiPicks, combined } }));
+        const msg = `Dispatched ${combined.length} matches (${p3State.passed.length} passed + ${aiPicks.length} manual AI picks).`;
+        el.status.textContent = msg;
+        addLog(msg);
+      });
+
+      window.addEventListener("bs2:to-filter1", (ev) => {
+        if (Array.isArray(ev.detail) && ev.detail.length) {
+          addLog(`Received ${ev.detail.length} matches from Part 2 -> running 11-point & risk filter.`);
+          runFilter(ev.detail);
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+</div>
