@@ -58,6 +58,7 @@
 
     .tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
     }
 
@@ -173,9 +174,10 @@
   </div>
 
   <script type="module">
-    const MODULE_URL =
-      "https://raw.githubusercontent.com/jivkodragiev1984-debug/SniperSport/Basketball/Basketball-v1.js?ts=" +
+    const GITHACK_MODULE_URL =
+      "https://raw.githack.com/jivkodragiev1984-debug/SniperSport/Basketball/Basketball-v1.js?ts=" +
       Date.now();
+    const LOCAL_MODULE_URL = "./Basketball-v1.js?ts=" + Date.now();
 
     let activeSport = "basketball";
     let stateData = null;
@@ -189,6 +191,14 @@
     const tabBball = document.getElementById("tab-basketball");
     const tabHockey = document.getElementById("tab-hockey");
     const btnRerun = document.getElementById("btn-rerun");
+
+    async function loadSportModule() {
+      try {
+        return await import(GITHACK_MODULE_URL);
+      } catch (_) {
+        return await import(LOCAL_MODULE_URL);
+      }
+    }
 
     function render() {
       if (!stateData) return;
@@ -219,7 +229,7 @@
     async function runTests() {
       statusText.textContent = "Изпълнение на тестовете...";
       try {
-        const mod = await import(MODULE_URL);
+        const mod = await loadSportModule();
 
         let basketballResult = null;
         if (typeof mod.BasketballModule === "function") {
