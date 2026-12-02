@@ -4,6 +4,18 @@
      ===================================================================== -->
 <div id="bs2-part1-root" class="bs2-p1-wrap">
   <style>
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow-x: hidden !important;
+      background: #0b0f17 !important;
+      box-sizing: border-box;
+    }
+    .bs2-p1-wrap, .bs2-p1-wrap * {
+      box-sizing: border-box;
+    }
     .bs2-p1-wrap {
       --bg: #0b0f17;
       --panel: #111827;
@@ -13,19 +25,22 @@
       --muted: #94a3b8;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
-      max-width: 540px;
-      margin: 0 auto;
-      padding: 14px;
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 12px;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      border-radius: 14px;
-      border: 1px solid var(--border);
+      border-radius: 0;
+      border: 0;
+      overflow-x: hidden;
     }
     .bs2-p1-stack {
       display: flex;
       flex-direction: column;
       gap: 12px;
+      width: 100%;
     }
     .bs2-p1-card {
       background: var(--panel);
@@ -35,6 +50,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      width: 100%;
     }
     .bs2-p1-title {
       margin: 0;
@@ -57,7 +73,6 @@
     }
     .bs2-p1-input {
       width: 100%;
-      box-sizing: border-box;
       padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -79,6 +94,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .bs2-p1-btn:hover {
       border-color: #3b82f6;
@@ -104,6 +120,7 @@
       border: 1px solid var(--border);
       color: #e2e8f0;
       white-space: pre-line;
+      word-break: break-word;
     }
     .bs2-p1-source-row {
       background: #0f172a;
@@ -118,6 +135,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 13px;
       font-weight: 700;
     }
@@ -132,10 +150,9 @@
   </style>
 
   <div class="bs2-p1-stack">
-    <!-- Top Section Selector -->
     <div class="bs2-p1-card">
       <h2 class="bs2-p1-title">Betting Sniper v2 — Part 1: Config &amp; Sources</h2>
-      <p class="bs2-p1-sub">Centralized proxy, hidden API keys, TTL cache &amp; independent sources.</p>
+      <p class="bs2-p1-sub">Proxy for external feeds, direct CORS calls for API-Sports, hidden API keys &amp; TTL cache.</p>
 
       <button type="button" class="bs2-p1-btn active" data-p1-tab="proxy">
         <span>Proxy &amp; Cache TTL</span>
@@ -151,11 +168,10 @@
       </button>
     </div>
 
-    <!-- Tab 1: Proxy & Cache -->
     <div id="p1-tab-proxy" class="bs2-p1-card">
       <h3 class="bs2-p1-title">Supabase Proxy &amp; Cache</h3>
       <label class="bs2-p1-label">
-        Supabase Proxy Endpoint
+        Supabase Proxy Endpoint (Non-API-Sports feeds)
         <input id="p1-proxy-url" type="url" class="bs2-p1-input" placeholder="https://your-project.supabase.co/functions/v1/proxy" />
       </label>
       <label class="bs2-p1-label">
@@ -168,21 +184,26 @@
       </label>
     </div>
 
-    <!-- Tab 2: API Keys (masked/hidden after saving) -->
     <div id="p1-tab-keys" class="bs2-p1-card bs2-p1-hidden">
       <h3 class="bs2-p1-title">API Keys</h3>
-      <p class="bs2-p1-sub">Entered keys are stored locally and visually masked/hidden once saved.</p>
+      <p class="bs2-p1-sub">Entered keys are stored locally and visually masked/hidden once saved. API-Sports runs direct from browser without proxy.</p>
 
       <label class="bs2-p1-label">
         The Odds API Key
         <input id="p1-key-odds" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Paste The Odds API key..." />
-        <span id="p1-badge-odds" class="bs2-p1-source-url">Status: Not set</span>
+        <span id="p1-badge-odds" class="bs2-p1-source-url">Odds API Key: Not set</span>
+      </label>
+
+      <label class="bs2-p1-label">
+        API-Sports Key (Direct CORS — No Proxy)
+        <input id="p1-key-apisports" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Paste API-Sports key..." />
+        <span id="p1-badge-apisports" class="bs2-p1-source-url">API-Sports Key: Not set</span>
       </label>
 
       <label class="bs2-p1-label">
         Secondary Sports / Stats API Key (Optional)
         <input id="p1-key-stats" type="password" autocomplete="off" class="bs2-p1-input" placeholder="Paste optional stats API key..." />
-        <span id="p1-badge-stats" class="bs2-p1-source-url">Status: Not set</span>
+        <span id="p1-badge-stats" class="bs2-p1-source-url">Stats API Key: Not set</span>
       </label>
 
       <button type="button" id="p1-btn-clear-keys" class="bs2-p1-btn">
@@ -191,7 +212,6 @@
       </button>
     </div>
 
-    <!-- Tab 3: Sources -->
     <div id="p1-tab-sources" class="bs2-p1-card bs2-p1-hidden">
       <h3 class="bs2-p1-title">Independent Sources</h3>
       <div id="p1-sources-list" class="bs2-p1-stack"></div>
@@ -210,7 +230,6 @@
       </button>
     </div>
 
-    <!-- Save & Status -->
     <div class="bs2-p1-card">
       <button type="button" id="p1-btn-save" class="bs2-p1-btn primary">Save Part 1 Configuration</button>
       <div id="p1-status" class="bs2-p1-status">Ready. Configure proxy, keys, or sources and save.</div>
@@ -237,7 +256,7 @@
             return {
               proxyUrl: DEFAULT_PROXY,
               cache: { oddsMinutes: 10, statsHours: 6 },
-              apiKeys: { odds: "", stats: "" },
+              apiKeys: { odds: "", apisports: "", stats: "" },
               sources: DEFAULT_SOURCES.map((s) => ({ ...s }))
             };
           }
@@ -250,6 +269,7 @@
             },
             apiKeys: {
               odds: parsed.apiKeys?.odds || "",
+              apisports: parsed.apiKeys?.apisports || "",
               stats: parsed.apiKeys?.stats || ""
             },
             sources: Array.isArray(parsed.sources) && parsed.sources.length ? parsed.sources : DEFAULT_SOURCES.map((s) => ({ ...s }))
@@ -258,7 +278,7 @@
           return {
             proxyUrl: DEFAULT_PROXY,
             cache: { oddsMinutes: 10, statsHours: 6 },
-            apiKeys: { odds: "", stats: "" },
+            apiKeys: { odds: "", apisports: "", stats: "" },
             sources: DEFAULT_SOURCES.map((s) => ({ ...s }))
           };
         }
@@ -274,8 +294,10 @@
         oddsTtl: document.getElementById("p1-odds-ttl"),
         statsTtl: document.getElementById("p1-stats-ttl"),
         keyOdds: document.getElementById("p1-key-odds"),
+        keyApiSports: document.getElementById("p1-key-apisports"),
         keyStats: document.getElementById("p1-key-stats"),
         badgeOdds: document.getElementById("p1-badge-odds"),
+        badgeApiSports: document.getElementById("p1-badge-apisports"),
         badgeStats: document.getElementById("p1-badge-stats"),
         btnClearKeys: document.getElementById("p1-btn-clear-keys"),
         sourcesList: document.getElementById("p1-sources-list"),
@@ -297,8 +319,10 @@
         el.oddsTtl.value = state.cfg.cache.oddsMinutes;
         el.statsTtl.value = state.cfg.cache.statsHours;
         el.keyOdds.value = "";
+        el.keyApiSports.value = "";
         el.keyStats.value = "";
         el.badgeOdds.textContent = maskKeyBadge(state.cfg.apiKeys.odds, "Odds API Key");
+        el.badgeApiSports.textContent = maskKeyBadge(state.cfg.apiKeys.apisports, "API-Sports Key (Direct)");
         el.badgeStats.textContent = maskKeyBadge(state.cfg.apiKeys.stats, "Stats API Key");
       }
 
@@ -346,11 +370,13 @@
         const statsHr = Math.max(1, Math.min(168, Number(el.statsTtl.value) || 6));
 
         const typedOdds = el.keyOdds.value.trim();
+        const typedApiSports = el.keyApiSports.value.trim();
         const typedStats = el.keyStats.value.trim();
 
         state.cfg.proxyUrl = proxyVal;
         state.cfg.cache = { oddsMinutes: oddsMin, statsHours: statsHr };
         if (typedOdds) state.cfg.apiKeys.odds = typedOdds;
+        if (typedApiSports) state.cfg.apiKeys.apisports = typedApiSports;
         if (typedStats) state.cfg.apiKeys.stats = typedStats;
 
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cfg));
@@ -358,7 +384,7 @@
         syncInputsFromState();
 
         const enabledCount = state.cfg.sources.filter((s) => s.enabled).length;
-        el.status.textContent = `Saved Part 1.\nProxy: ${state.cfg.proxyUrl}\nActive sources: ${enabledCount}/${state.cfg.sources.length}\nCache: Odds ${oddsMin}m | Stats ${statsHr}h`;
+        el.status.textContent = `Saved Part 1.\nProxy: ${state.cfg.proxyUrl}\nAPI-Sports mode: Direct (no proxy)\nActive sources: ${enabledCount}/${state.cfg.sources.length}\nCache: Odds ${oddsMin}m | Stats ${statsHr}h`;
       }
 
       const tabs = {
@@ -400,8 +426,9 @@
       });
 
       el.btnClearKeys.addEventListener("click", () => {
-        state.cfg.apiKeys = { odds: "", stats: "" };
+        state.cfg.apiKeys = { odds: "", apisports: "", stats: "" };
         el.keyOdds.value = "";
+        el.keyApiSports.value = "";
         el.keyStats.value = "";
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cfg));
         publishConfig();
@@ -418,11 +445,14 @@
   </script>
 </div>
 <!-- =====================================================================
-     BETTING SNIPER v2 — PART 2: INPUT SCANNER (FIXED ODDS API KEYS +
-     SECONDARY FIXTURE SOURCES, 96H BLOCK, CACHE & TIER ROUTING)
+     BETTING SNIPER v2 — PART 2: INPUT SCANNER (DIRECT API-SPORTS +
+     PROXY FOR OTHER SOURCES, 96H BLOCK, CACHE & TIER ROUTING)
      ===================================================================== -->
 <div id="bs2-part2-root" class="bs2-p2-wrap">
   <style>
+    .bs2-p2-wrap, .bs2-p2-wrap * {
+      box-sizing: border-box;
+    }
     .bs2-p2-wrap {
       --bg: #0b0f17;
       --panel: #111827;
@@ -432,19 +462,22 @@
       --muted: #94a3b8;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
-      max-width: 540px;
-      margin: 0 auto;
-      padding: 14px;
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 12px;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      border-radius: 14px;
-      border: 1px solid var(--border);
+      border-radius: 0;
+      border: 0;
+      overflow-x: hidden;
     }
     .bs2-p2-stack {
       display: flex;
       flex-direction: column;
       gap: 12px;
+      width: 100%;
     }
     .bs2-p2-card {
       background: var(--panel);
@@ -454,6 +487,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      width: 100%;
     }
     .bs2-p2-title {
       margin: 0;
@@ -566,7 +600,7 @@
   <div class="bs2-p2-stack">
     <div class="bs2-p2-card">
       <h2 class="bs2-p2-title">Betting Sniper v2 — Part 2: Multi-Sport Input Scanner</h2>
-      <p class="bs2-p2-sub">Primary odds/fixtures via The Odds API + secondary fixture/stats sources across a 96h window via proxy. Routes only Level A and Level B.</p>
+      <p class="bs2-p2-sub">Direct browser calls for API-Sports + proxy for The Odds API &amp; secondary sources across a 96h window.</p>
 
       <button type="button" id="p2-btn-scan" class="bs2-p2-btn primary">Scan Primary + Secondary Sources (96h)</button>
       <button type="button" id="p2-btn-sim-weekday" class="bs2-p2-btn">
@@ -630,6 +664,7 @@
       const SPORT_CONFIG = {
         football: {
           label: "Football",
+          apiSportsBase: "https://v3.football.api-sports.io",
           leagues: [
             "England Premier League", "England Championship", "England League 1",
             "Scotland Premiership",
@@ -676,6 +711,7 @@
         },
         basketball: {
           label: "Basketball",
+          apiSportsBase: "https://v1.basketball.api-sports.io",
           leagues: [
             "NBA", "EuroLeague",
             "Spain Liga ACB", "Italy Lega Basket Serie A",
@@ -694,6 +730,7 @@
         },
         hockey: {
           label: "NHL & European Hockey",
+          apiSportsBase: "https://v1.hockey.api-sports.io",
           leagues: [
             "NHL", "Sweden SHL", "Sweden HockeyAllsvenskan",
             "Finland Liiga", "Czech Extraliga", "Switzerland National League", "Germany DEL"
@@ -760,20 +797,24 @@
         return String(rawUrl || "").replace(/apiKey=[^&]+/gi, "apiKey=HIDDEN");
       }
 
+      function isApiSportsUrl(rawUrl) {
+        return /api-sports\.io/i.test(String(rawUrl || ""));
+      }
+
       function getConfig() {
         if (window.BS2Config) return window.BS2Config;
         try {
           return JSON.parse(localStorage.getItem("bs2_part1_config_v1") || "null") || {
             proxyUrl: DEFAULT_PROXY,
             sources: [],
-            apiKeys: {},
+            apiKeys: { odds: "", apisports: "", stats: "" },
             cache: { oddsMinutes: 10, statsHours: 6 }
           };
         } catch (_) {
           return {
             proxyUrl: DEFAULT_PROXY,
             sources: [],
-            apiKeys: {},
+            apiKeys: { odds: "", apisports: "", stats: "" },
             cache: { oddsMinutes: 10, statsHours: 6 }
           };
         }
@@ -785,7 +826,7 @@
           if (!prof) return "";
           const keysStr = prof.oddsSportKeys.join(", ");
           const secStr = prof.secondaryFixtureFeeds.map((u) => `  - ${u.name}: ${u.url}`).join("\n");
-          return `[${prof.label.toUpperCase()}]\nOdds API keys: ${keysStr}\nSecondary sources:\n${secStr}`;
+          return `[${prof.label.toUpperCase()}]\nDirect API-Sports base: ${prof.apiSportsBase} (NO PROXY)\nOdds API keys (via proxy): ${keysStr}\nSecondary sources (via proxy):\n${secStr}`;
         });
         el.sportMap.textContent = blocks.join("\n\n");
       }
@@ -827,30 +868,39 @@
         } catch (_) {}
       }
 
-      async function fetchViaProxy(proxyUrl, targetUrl, ttlMs, label) {
+      async function fetchSource(proxyUrl, targetUrl, ttlMs, label, apiSportsKey = "") {
         const safeUrl = redactUrlForLog(targetUrl);
+        const directApiSports = isApiSportsUrl(targetUrl);
         const cache = loadCache();
         const entry = cache[targetUrl];
         const now = Date.now();
         if (entry && now - entry.savedAt < ttlMs) {
-          logMsg(`CACHE HIT -> ${label} (${safeUrl})`);
+          logMsg(`CACHE HIT (${directApiSports ? "DIRECT" : "PROXY"}) -> ${label} (${safeUrl})`);
           return entry.data;
         }
-        const endpoint = `${proxyUrl}?url=${encodeURIComponent(targetUrl)}`;
+
+        const endpoint = directApiSports
+          ? targetUrl
+          : `${proxyUrl}?url=${encodeURIComponent(targetUrl)}`;
+
+        const headers = directApiSports && apiSportsKey
+          ? { "x-apisports-key": apiSportsKey }
+          : {};
+
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8500);
         try {
-          const res = await fetch(endpoint, { signal: controller.signal });
+          const res = await fetch(endpoint, { headers, signal: controller.signal });
           clearTimeout(timer);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const text = await res.text();
           cache[targetUrl] = { savedAt: now, data: text };
           saveCache(cache);
-          logMsg(`OK (${res.status}) -> ${label} [${text.length}B]`);
+          logMsg(`OK (${res.status}) [${directApiSports ? "DIRECT API-SPORTS" : "PROXY"}] -> ${label} [${text.length}B]`);
           return text;
         } catch (err) {
           clearTimeout(timer);
-          logMsg(`FAIL -> ${label} (${safeUrl}): ${err.message || err}`);
+          logMsg(`FAIL [${directApiSports ? "DIRECT API-SPORTS" : "PROXY"}] -> ${label} (${safeUrl}): ${err.message || err}`);
           return null;
         }
       }
@@ -931,6 +981,40 @@
               });
               added++;
             }
+          }
+        } catch (_) {}
+        return added;
+      }
+
+      function parseApiSportsFixturesIntoRegistry(registry, spKey, prof, rawJson, now, maxTs) {
+        let added = 0;
+        try {
+          const data = JSON.parse(rawJson);
+          if (data?.errors && Object.keys(data.errors).length) {
+            logMsg(`API-SPORTS ERROR (${spKey}): ${JSON.stringify(data.errors)}`);
+            return 0;
+          }
+          const items = Array.isArray(data?.response) ? data.response : [];
+          for (const item of items) {
+            const iso = item.fixture?.date || item.date || "";
+            const kt = Date.parse(iso);
+            if (!kt || kt <= now || kt > maxTs) continue;
+            const home = item.teams?.home?.name || item.home?.name || "";
+            const away = item.teams?.away?.name || item.away?.name || "";
+            if (!home || !away) continue;
+            mergeMatch(registry, {
+              sport: spKey,
+              league: item.league?.name || prof.label,
+              homeTeam: home,
+              awayTeam: away,
+              kickoffIso: iso,
+              market: prof.markets[0] || "Moneyline",
+              odds: 1.9,
+              pointsPassed: 7,
+              sourceName: `API-Sports (${prof.label})`,
+              stats: { form20: "API-SPORTS", h2h: "API-SPORTS", lineups: "Feed" }
+            });
+            added++;
           }
         } catch (_) {}
         return added;
@@ -1040,21 +1124,34 @@
         const cfg = getConfig();
         const proxyUrl = cfg.proxyUrl || DEFAULT_PROXY;
         const oddsKey = cfg.apiKeys?.odds || "";
+        const apiSportsKey = cfg.apiKeys?.apisports || "";
         const statsTtlMs = (cfg.cache?.statsHours || 6) * 3600 * 1000;
         const oddsTtlMs = (cfg.cache?.oddsMinutes || 10) * 60 * 1000;
         const registry = new Map();
         const now = Date.now();
         const maxTs = now + 96 * 3600 * 1000;
+        const todayStr = new Date(now).toISOString().slice(0, 10);
         let realFixturesCount = 0;
 
         for (const spKey of state.activeSports) {
           const prof = SPORT_CONFIG[spKey];
 
-          // 1. Primary source: The Odds API (using h2h to conserve API credits)
+          // 0. Direct API-Sports call (bypasses proxy completely)
+          if (apiSportsKey && prof.apiSportsBase) {
+            const directEndpoint = spKey === "football"
+              ? `${prof.apiSportsBase}/fixtures?date=${todayStr}`
+              : `${prof.apiSportsBase}/games?date=${todayStr}`;
+            const rawApiSports = await fetchSource(proxyUrl, directEndpoint, statsTtlMs, `api-sports:${spKey}`, apiSportsKey);
+            if (rawApiSports) {
+              realFixturesCount += parseApiSportsFixturesIntoRegistry(registry, spKey, prof, rawApiSports, now, maxTs);
+            }
+          }
+
+          // 1. Primary odds source via proxy: The Odds API (using h2h to conserve API credits)
           if (oddsKey) {
             for (const sportSlug of prof.oddsSportKeys) {
               const targetUrl = `https://api.the-odds-api.com/v4/sports/${encodeURIComponent(sportSlug)}/odds/?apiKey=${encodeURIComponent(oddsKey)}&regions=eu&markets=h2h&oddsFormat=decimal`;
-              const rawJson = await fetchViaProxy(proxyUrl, targetUrl, oddsTtlMs, `${spKey}:${sportSlug}`);
+              const rawJson = await fetchSource(proxyUrl, targetUrl, oddsTtlMs, `${spKey}:${sportSlug}`);
               if (!rawJson) continue;
               try {
                 const games = JSON.parse(rawJson);
@@ -1084,9 +1181,9 @@
             }
           }
 
-          // 2. Secondary fixture & stats sources per sport
+          // 2. Secondary fixture & stats sources per sport (via proxy; auto-direct if api-sports.io)
           for (const src of prof.secondaryFixtureFeeds) {
-            const payload = await fetchViaProxy(proxyUrl, src.url, statsTtlMs, src.name);
+            const payload = await fetchSource(proxyUrl, src.url, statsTtlMs, src.name, apiSportsKey);
             if (payload && src.kind === "nhl_schedule") {
               realFixturesCount += parseNhlScheduleIntoRegistry(registry, payload, now, maxTs);
             }
@@ -1094,7 +1191,7 @@
 
           // 3. Extra user-added sources from Part 1
           for (const userSrc of (cfg.sources || []).filter((s) => s.enabled)) {
-            await fetchViaProxy(proxyUrl, userSrc.url, statsTtlMs, userSrc.name);
+            await fetchSource(proxyUrl, userSrc.url, statsTtlMs, userSrc.name, apiSportsKey);
           }
         }
 
@@ -1150,1478 +1247,6 @@
 
       renderSportMap();
       renderStreams();
-    })();
-  </script>
-</div>
-<!-- =====================================================================
-     BETTING SNIPER v2 — PART 3: FILTER 1 (11-POINT DETERMINISTIC FILTERING)
-     Self-contained vertical button-driven UI + 11-point gate evaluation
-     ===================================================================== -->
-<div id="bs2-part3-root" class="bs2-p3-wrap">
-  <style>
-    .bs2-p3-wrap {
-      --bg: #0b0f17;
-      --panel: #111827;
-      --panel-2: #172033;
-      --border: #263248;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      max-width: 540px;
-      margin: 0 auto;
-      padding: 14px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
-    .bs2-p3-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .bs2-p3-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .bs2-p3-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .bs2-p3-sub {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-    .bs2-p3-label {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #cbd5e1;
-    }
-    .bs2-p3-input,
-    .bs2-p3-select {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 14px;
-    }
-    .bs2-p3-btn {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .bs2-p3-btn:hover {
-      border-color: #3b82f6;
-    }
-    .bs2-p3-btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      justify-content: center;
-    }
-    .bs2-p3-btn.primary:hover {
-      background: var(--accent-hover);
-    }
-    .bs2-p3-btn.active {
-      background: #1e3a8a;
-      border-color: #60a5fa;
-    }
-    .bs2-p3-badge {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-    .bs2-p3-badge.a {
-      color: #4ade80;
-      border-color: #15803d;
-    }
-    .bs2-p3-badge.b {
-      color: #fbbf24;
-      border-color: #b45309;
-    }
-    .bs2-p3-item {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .bs2-p3-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-    .bs2-p3-meta {
-      font-size: 12px;
-      color: var(--muted);
-      word-break: break-word;
-    }
-    .bs2-p3-warn {
-      font-size: 12px;
-      color: #fcd34d;
-      background: rgba(217, 119, 6, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      padding: 7px 9px;
-      border-radius: 8px;
-    }
-    .bs2-p3-status {
-      font-size: 13px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-      white-space: pre-line;
-      word-break: break-word;
-    }
-    .bs2-p3-hidden {
-      display: none !important;
-    }
-  </style>
-
-  <div class="bs2-p3-stack">
-    <div class="bs2-p3-card">
-      <h2 class="bs2-p3-title">Betting Sniper v2 — Part 3: Filter 1 (11 Points)</h2>
-      <p class="bs2-p3-sub">Evaluates matches through 11 deterministic gates. Keeps Level A &amp; Level B; rejected items stay hidden.</p>
-
-      <button type="button" class="bs2-p3-btn active" data-p3-tab="rules">
-        <span>11-Point Gate Parameters</span>
-        <span>GATES</span>
-      </button>
-      <button type="button" class="bs2-p3-btn" data-p3-tab="passed">
-        <span>Passed Matches (Level A &amp; Level B)</span>
-        <span id="p3-cnt-passed" class="bs2-p3-badge a">0</span>
-      </button>
-    </div>
-
-    <div id="p3-sec-rules" class="bs2-p3-card">
-      <h3 class="bs2-p3-title">11-Point Filter Rules</h3>
-      <label class="bs2-p3-label">
-        Time Window Preset
-        <select id="p3-window" class="bs2-p3-select">
-          <option value="0_96">Full Block: 0–96 hours</option>
-          <option value="0_12">Short Window: 0–12 hours</option>
-          <option value="6_12">Focused Window: 6–12 hours</option>
-        </select>
-      </label>
-      <label class="bs2-p3-label">
-        Minimum Odds
-        <input id="p3-min-odds" type="number" step="0.05" min="1.05" class="bs2-p3-input" value="1.55" />
-      </label>
-      <label class="bs2-p3-label">
-        Maximum Odds
-        <input id="p3-max-odds" type="number" step="0.05" min="1.2" class="bs2-p3-input" value="3.20" />
-      </label>
-      <label class="bs2-p3-label">
-        Minimum Gates Passed (out of 11)
-        <input id="p3-min-gates" type="number" min="6" max="11" class="bs2-p3-input" value="8" />
-      </label>
-
-      <button type="button" id="p3-btn-run" class="bs2-p3-btn primary">Run 11-Point Filter 1</button>
-      <button type="button" id="p3-btn-demo" class="bs2-p3-btn">
-        <span>Load Sample Input &amp; Filter</span>
-        <span>TEST</span>
-      </button>
-    </div>
-
-    <div id="p3-sec-passed" class="bs2-p3-card bs2-p3-hidden">
-      <h3 class="bs2-p3-title">Passed Matches Only (Rejected Hidden)</h3>
-      <div id="p3-list-passed" class="bs2-p3-stack"></div>
-    </div>
-
-    <div class="bs2-p3-card">
-      <button type="button" id="p3-btn-to-math" class="bs2-p3-btn primary">Send Passed Matches to Part 4 (Math Engine)</button>
-      <div id="p3-status" class="bs2-p3-status">Waiting for Part 2 scan output or manual run.</div>
-    </div>
-  </div>
-
-  <script>
-    (() => {
-      const SUPPORTED_SPORTS = new Set(["football", "basketball", "hockey"]);
-
-      const state = {
-        tab: "rules",
-        inputMatches: [],
-        passed: []
-      };
-
-      const el = {
-        windowSel: document.getElementById("p3-window"),
-        minOdds: document.getElementById("p3-min-odds"),
-        maxOdds: document.getElementById("p3-max-odds"),
-        minGates: document.getElementById("p3-min-gates"),
-        btnRun: document.getElementById("p3-btn-run"),
-        btnDemo: document.getElementById("p3-btn-demo"),
-        btnToMath: document.getElementById("p3-btn-to-math"),
-        cntPassed: document.getElementById("p3-cnt-passed"),
-        listPassed: document.getElementById("p3-list-passed"),
-        status: document.getElementById("p3-status")
-      };
-
-      function getWindowBoundsHours() {
-        const v = el.windowSel.value;
-        if (v === "0_12") return { minH: 0, maxH: 12 };
-        if (v === "6_12") return { minH: 6, maxH: 12 };
-        return { minH: 0, maxH: 96 };
-      }
-
-      function evaluateElevenGates(m, opts) {
-        const now = Date.now();
-        const kickoffMs = Date.parse(m.kickoffIso || "") || now + 4 * 3600 * 1000;
-        const hoursAhead = (kickoffMs - now) / (3600 * 1000);
-        const odds = Number(m.odds || 0);
-        const stats = m.stats || {};
-        const statCount = ["xg", "corners", "cards", "form20", "h2h", "lineups", "referee"].filter(
-          (k) => stats[k] !== null && stats[k] !== undefined && stats[k] !== ""
-        ).length;
-
-        const gates = [
-          SUPPORTED_SPORTS.has(String(m.sport || "").toLowerCase()),
-          Boolean(m.homeTeam && m.awayTeam && m.league),
-          hoursAhead >= opts.minH && hoursAhead <= opts.maxH,
-          Boolean(m.market),
-          odds >= opts.minOdds,
-          odds <= opts.maxOdds,
-          m.tier === "LEVEL_A" || m.tier === "LEVEL_B",
-          statCount >= 5,
-          Boolean(stats.form20 || stats.h2h),
-          Array.isArray(m.sourcesUsed) && m.sourcesUsed.length > 0,
-          hoursAhead > -0.25
-        ];
-
-        const passedCount = gates.filter(Boolean).length;
-        const hardFail = !gates[0] || !gates[1] || !gates[2] || !gates[4] || !gates[5] || !gates[6] || !gates[10];
-        const passed = !hardFail && passedCount >= opts.minGates;
-        return { passed, passedCount };
-      }
-
-      function runFilter() {
-        const sourceList = window.BS2Filter1Input?.length
-          ? window.BS2Filter1Input
-          : state.inputMatches;
-
-        const opts = {
-          ...getWindowBoundsHours(),
-          minOdds: Number(el.minOdds.value) || 1.55,
-          maxOdds: Number(el.maxOdds.value) || 3.2,
-          minGates: Math.max(6, Math.min(11, Number(el.minGates.value) || 8))
-        };
-
-        const accepted = [];
-        for (const m of sourceList) {
-          const res = evaluateElevenGates(m, opts);
-          if (res.passed) {
-            accepted.push({
-              ...m,
-              filter1: { passedCount: res.passedCount, totalGates: 11, window: el.windowSel.value }
-            });
-          }
-        }
-
-        state.passed = accepted;
-        window.BS2Filter1Output = accepted;
-        window.dispatchEvent(new CustomEvent("bs2:filter1-complete", { detail: accepted }));
-        renderPassed();
-        el.status.textContent = `Evaluated ${sourceList.length} matches | Passed 11-point filter: ${accepted.length} (rejected hidden).`;
-      }
-
-      function renderPassed() {
-        el.cntPassed.textContent = String(state.passed.length);
-        el.listPassed.innerHTML = state.passed.length
-          ? state.passed.slice(0, 30).map((m) => {
-              const isB = m.tier === "LEVEL_B";
-              return `
-                <div class="bs2-p3-item">
-                  <div class="bs2-p3-item-top">
-                    <span>${m.homeTeam} vs ${m.awayTeam}</span>
-                    <span class="bs2-p3-badge ${isB ? "b" : "a"}">${m.filter1.passedCount}/11 • ${m.tier}</span>
-                  </div>
-                  <div class="bs2-p3-meta">${m.league} | ${m.market} @ ${m.odds} | ${m.sport.toUpperCase()}</div>
-                  ${isB && (m.missing || []).length
-                    ? `<div class="bs2-p3-warn">Missing data: ${m.missing.join(", ")}</div>`
-                    : ""}
-                </div>
-              `;
-            }).join("")
-          : `<div class="bs2-p3-meta">No matches passed Filter 1 under current rules.</div>`;
-      }
-
-      function loadDemoInput() {
-        const now = Date.now();
-        state.inputMatches = [
-          {
-            id: "f3-a",
-            sport: "football",
-            league: "England Premier League",
-            homeTeam: "Arsenal",
-            awayTeam: "Brighton",
-            kickoffIso: new Date(now + 5 * 3600 * 1000).toISOString(),
-            market: "Asian Handicap -0.5",
-            odds: 1.88,
-            tier: "LEVEL_A",
-            missing: [],
-            sourcesUsed: ["The Odds API", "Football-Data E0"],
-            stats: { xg: 1.92, corners: 10.6, cards: 3.4, form20: "W-W-W-D", h2h: "3-1-1", lineups: "Confirmed", referee: "S. Hooper" }
-          },
-          {
-            id: "f3-b",
-            sport: "hockey",
-            league: "NHL",
-            homeTeam: "Boston Bruins",
-            awayTeam: "Toronto Maple Leafs",
-            kickoffIso: new Date(now + 8 * 3600 * 1000).toISOString(),
-            market: "Total Goals Over 5.5",
-            odds: 1.95,
-            tier: "LEVEL_B",
-            missing: ["referee"],
-            sourcesUsed: ["The Odds API", "NHL API"],
-            stats: { xg: null, corners: null, cards: null, form20: "W-L-W-W", h2h: "2-0-3", lineups: "Confirmed", referee: null }
-          },
-          {
-            id: "f3-rej",
-            sport: "football",
-            league: "Spain La Liga",
-            homeTeam: "Getafe",
-            awayTeam: "Cadiz",
-            kickoffIso: new Date(now + 4 * 3600 * 1000).toISOString(),
-            market: "Moneyline",
-            odds: 4.85,
-            tier: "LEVEL_A",
-            missing: [],
-            sourcesUsed: ["The Odds API"],
-            stats: { xg: 1.1, corners: 8.1, cards: 5.2, form20: "L-D-L", h2h: "1-2-2", lineups: "Confirmed", referee: "J. Gil" }
-          }
-        ];
-        window.BS2Filter1Input = state.inputMatches;
-        runFilter();
-      }
-
-      const tabs = {
-        rules: document.getElementById("p3-sec-rules"),
-        passed: document.getElementById("p3-sec-passed")
-      };
-
-      document.querySelectorAll("[data-p3-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const t = btn.getAttribute("data-p3-tab");
-          state.tab = t;
-          document.querySelectorAll("[data-p3-tab]").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          Object.entries(tabs).forEach(([k, sec]) => {
-            sec.classList.toggle("bs2-p3-hidden", k !== t);
-          });
-        });
-      });
-
-      el.btnRun.addEventListener("click", runFilter);
-      el.btnDemo.addEventListener("click", loadDemoInput);
-      el.btnToMath.addEventListener("click", () => {
-        window.BS2MathInput = state.passed;
-        window.dispatchEvent(new CustomEvent("bs2:to-math", { detail: state.passed }));
-        el.status.textContent = `Sent ${state.passed.length} passed matches to Part 4 (Math Engine).`;
-      });
-
-      window.addEventListener("bs2:to-filter1", (e) => {
-        if (Array.isArray(e.detail)) {
-          state.inputMatches = e.detail;
-          runFilter();
-        }
-      });
-
-      renderPassed();
-    })();
-  </script>
-</div>
-<!-- =====================================================================
-     BETTING SNIPER v2 — PART 4: MATH & RISK ENGINE (POISSON, EV_LOW, KELLY)
-     Self-contained vertical button-driven UI + quantitative pricing model
-     ===================================================================== -->
-<div id="bs2-part4-root" class="bs2-p4-wrap">
-  <style>
-    .bs2-p4-wrap {
-      --bg: #0b0f17;
-      --panel: #111827;
-      --panel-2: #172033;
-      --border: #263248;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      max-width: 540px;
-      margin: 0 auto;
-      padding: 14px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
-    .bs2-p4-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .bs2-p4-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .bs2-p4-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .bs2-p4-sub {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-    .bs2-p4-label {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #cbd5e1;
-    }
-    .bs2-p4-input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 14px;
-    }
-    .bs2-p4-btn {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .bs2-p4-btn:hover {
-      border-color: #3b82f6;
-    }
-    .bs2-p4-btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      justify-content: center;
-    }
-    .bs2-p4-btn.primary:hover {
-      background: var(--accent-hover);
-    }
-    .bs2-p4-btn.active {
-      background: #1e3a8a;
-      border-color: #60a5fa;
-    }
-    .bs2-p4-badge {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-    .bs2-p4-badge.ok {
-      color: #4ade80;
-      border-color: #15803d;
-    }
-    .bs2-p4-badge.b {
-      color: #fbbf24;
-      border-color: #b45309;
-    }
-    .bs2-p4-item {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .bs2-p4-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-    .bs2-p4-meta {
-      font-size: 12px;
-      color: var(--muted);
-      word-break: break-word;
-    }
-    .bs2-p4-warn {
-      font-size: 12px;
-      color: #fcd34d;
-      background: rgba(217, 119, 6, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      padding: 7px 9px;
-      border-radius: 8px;
-    }
-    .bs2-p4-status {
-      font-size: 13px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-      white-space: pre-line;
-      word-break: break-word;
-    }
-    .bs2-p4-hidden {
-      display: none !important;
-    }
-  </style>
-
-  <div class="bs2-p4-stack">
-    <div class="bs2-p4-card">
-      <h2 class="bs2-p4-title">Betting Sniper v2 — Part 4: Math &amp; Risk Engine</h2>
-      <p class="bs2-p4-sub">Computes conservative win probability, EV_low, and fractional Kelly stake. Keeps only positive EV_low signals.</p>
-
-      <button type="button" class="bs2-p4-btn active" data-p4-tab="params">
-        <span>Model &amp; Kelly Parameters</span>
-        <span>MATH</span>
-      </button>
-      <button type="button" class="bs2-p4-btn" data-p4-tab="signals">
-        <span>Positive EV_low Signals</span>
-        <span id="p4-cnt-signals" class="bs2-p4-badge ok">0</span>
-      </button>
-    </div>
-
-    <div id="p4-sec-params" class="bs2-p4-card">
-      <h3 class="bs2-p4-title">Pricing &amp; Staking Parameters</h3>
-      <label class="bs2-p4-label">
-        Minimum EV_low Threshold (%)
-        <input id="p4-min-ev" type="number" step="0.5" min="0" max="50" class="bs2-p4-input" value="2.0" />
-      </label>
-      <label class="bs2-p4-label">
-        Kelly Fraction Multiplier (e.g. 0.25 = Quarter Kelly)
-        <input id="p4-kelly-frac" type="number" step="0.05" min="0.05" max="1" class="bs2-p4-input" value="0.25" />
-      </label>
-      <label class="bs2-p4-label">
-        Maximum Stake Cap (% of Bankroll)
-        <input id="p4-max-stake-pct" type="number" step="0.5" min="0.5" max="20" class="bs2-p4-input" value="5.0" />
-      </label>
-
-      <button type="button" id="p4-btn-run" class="bs2-p4-btn primary">Compute EV_low &amp; Kelly</button>
-      <button type="button" id="p4-btn-demo" class="bs2-p4-btn">
-        <span>Load Sample Passed Matches &amp; Compute</span>
-        <span>TEST</span>
-      </button>
-    </div>
-
-    <div id="p4-sec-signals" class="bs2-p4-card bs2-p4-hidden">
-      <h3 class="bs2-p4-title">Qualified Positive EV_low Signals</h3>
-      <div id="p4-list-signals" class="bs2-p4-stack"></div>
-    </div>
-
-    <div class="bs2-p4-card">
-      <button type="button" id="p4-btn-to-p5" class="bs2-p4-btn primary">Send Signals to Part 5 (AI Agent &amp; Journal)</button>
-      <div id="p4-status" class="bs2-p4-status">Waiting for Part 3 output or manual run.</div>
-    </div>
-  </div>
-
-  <script>
-    (() => {
-      const state = {
-        tab: "params",
-        inputMatches: [],
-        signals: []
-      };
-
-      const el = {
-        minEv: document.getElementById("p4-min-ev"),
-        kellyFrac: document.getElementById("p4-kelly-frac"),
-        maxStakePct: document.getElementById("p4-max-stake-pct"),
-        btnRun: document.getElementById("p4-btn-run"),
-        btnDemo: document.getElementById("p4-btn-demo"),
-        btnToP5: document.getElementById("p4-btn-to-p5"),
-        cntSignals: document.getElementById("p4-cnt-signals"),
-        listSignals: document.getElementById("p4-list-signals"),
-        status: document.getElementById("p4-status")
-      };
-
-      function poissonPmf(k, lambda) {
-        if (lambda <= 0) return k === 0 ? 1 : 0;
-        let logProb = -lambda + k * Math.log(lambda);
-        for (let i = 2; i <= k; i++) logProb -= Math.log(i);
-        return Math.exp(logProb);
-      }
-
-      function overTwoPointFiveProb(expectedGoals) {
-        const lam = Math.max(0.6, Number(expectedGoals) || 2.55);
-        const pUnder = poissonPmf(0, lam) + poissonPmf(1, lam) + poissonPmf(2, lam);
-        return Math.max(0.05, Math.min(0.92, 1 - pUnder));
-      }
-
-      function computeMath(m, opts) {
-        const odds = Number(m.odds || 1.9);
-        const impliedProb = 1 / odds;
-        const xg = Number(m.stats?.xg || 0);
-
-        let rawProb;
-        if (String(m.market || "").toLowerCase().includes("over 2.5") && xg > 0) {
-          rawProb = overTwoPointFiveProb(xg * 1.45);
-        } else {
-          rawProb = Math.min(0.85, Math.max(0.25, impliedProb * 1.11));
-        }
-
-        const tierHaircut = m.tier === "LEVEL_B" ? 0.045 : 0.02;
-        const pLow = Math.max(0.1, Math.min(0.82, rawProb - tierHaircut));
-        const evLow = pLow * odds - 1;
-
-        const b = Math.max(0.01, odds - 1);
-        const fullKelly = Math.max(0, (b * pLow - (1 - pLow)) / b);
-        const kellyPct = Number(Math.min(opts.maxStakePct, fullKelly * opts.kellyFrac * 100).toFixed(2));
-
-        return { pLow, evLow, kellyPct };
-      }
-
-      function runMath() {
-        const sourceList = window.BS2MathInput?.length
-          ? window.BS2MathInput
-          : state.inputMatches;
-
-        const opts = {
-          minEvDec: (Number(el.minEv.value) || 2.0) / 100,
-          kellyFrac: Math.max(0.05, Math.min(1, Number(el.kellyFrac.value) || 0.25)),
-          maxStakePct: Math.max(0.5, Math.min(20, Number(el.maxStakePct.value) || 5.0))
-        };
-
-        const qualified = [];
-        for (const m of sourceList) {
-          const calc = computeMath(m, opts);
-          if (calc.evLow >= opts.minEvDec && calc.kellyPct > 0) {
-            qualified.push({
-              ...m,
-              math: calc
-            });
-          }
-        }
-
-        state.signals = qualified;
-        window.BS2Part5Input = qualified;
-        window.dispatchEvent(new CustomEvent("bs2:to-part5", { detail: qualified }));
-        renderSignals();
-        el.status.textContent = `Evaluated ${sourceList.length} matches | Qualified positive EV_low signals: ${qualified.length}.`;
-      }
-
-      function renderSignals() {
-        el.cntSignals.textContent = String(state.signals.length);
-        el.listSignals.innerHTML = state.signals.length
-          ? state.signals.map((item) => {
-              const isB = item.tier === "LEVEL_B";
-              return `
-                <div class="bs2-p4-item">
-                  <div class="bs2-p4-item-top">
-                    <span>${item.homeTeam} vs ${item.awayTeam}</span>
-                    <span class="bs2-p4-badge ${isB ? "b" : "ok"}">+${(item.math.evLow * 100).toFixed(1)}% EV_low • ${item.tier}</span>
-                  </div>
-                  <div class="bs2-p4-meta">${item.league} | ${item.market} @ ${item.odds} | pLow: ${(item.math.pLow * 100).toFixed(1)}% | Kelly: ${item.math.kellyPct}%</div>
-                  ${isB && (item.missing || []).length
-                    ? `<div class="bs2-p4-warn">Missing data: ${item.missing.join(", ")}</div>`
-                    : ""}
-                </div>
-              `;
-            }).join("")
-          : `<div class="bs2-p4-meta">No matches met the minimum EV_low threshold yet.</div>`;
-      }
-
-      function loadDemoInput() {
-        state.inputMatches = [
-          {
-            id: "m4-a",
-            sport: "football",
-            league: "England Premier League",
-            homeTeam: "Arsenal",
-            awayTeam: "Brighton",
-            market: "Asian Handicap -0.5",
-            odds: 1.96,
-            tier: "LEVEL_A",
-            missing: [],
-            stats: { xg: 1.95 }
-          },
-          {
-            id: "m4-b",
-            sport: "hockey",
-            league: "NHL",
-            homeTeam: "Boston Bruins",
-            awayTeam: "Toronto Maple Leafs",
-            market: "Total Goals Over 5.5",
-            odds: 2.05,
-            tier: "LEVEL_B",
-            missing: ["referee"],
-            stats: { xg: null }
-          }
-        ];
-        window.BS2MathInput = state.inputMatches;
-        runMath();
-      }
-
-      const tabs = {
-        params: document.getElementById("p4-sec-params"),
-        signals: document.getElementById("p4-sec-signals")
-      };
-
-      document.querySelectorAll("[data-p4-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const t = btn.getAttribute("data-p4-tab");
-          state.tab = t;
-          document.querySelectorAll("[data-p4-tab]").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          Object.entries(tabs).forEach(([k, sec]) => {
-            sec.classList.toggle("bs2-p4-hidden", k !== t);
-          });
-        });
-      });
-
-      el.btnRun.addEventListener("click", runMath);
-      el.btnDemo.addEventListener("click", loadDemoInput);
-      el.btnToP5.addEventListener("click", () => {
-        window.BS2Part5Input = state.signals;
-        window.dispatchEvent(new CustomEvent("bs2:to-part5", { detail: state.signals }));
-        el.status.textContent = `Sent ${state.signals.length} signals to Part 5 (AI Agent & Journal).`;
-      });
-
-      window.addEventListener("bs2:to-math", (e) => {
-        if (Array.isArray(e.detail)) {
-          state.inputMatches = e.detail;
-          runMath();
-        }
-      });
-
-      renderSignals();
-    })();
-  </script>
-</div>
-<!-- =====================================================================
-     BETTING SNIPER v2 — PART 5: AI RESEARCH AGENT (POST-MATCH SOURCE
-     VERIFICATION IN >=2 SOURCES + EXPLICIT MISSING NEWS FALLBACK),
-     BANKROLL & JOURNAL
-     ===================================================================== -->
-<div id="bs2-part5-root" class="bs2-p5-wrap">
-  <style>
-    .bs2-p5-wrap {
-      --bg: #0b0f17;
-      --panel: #111827;
-      --panel-2: #172033;
-      --border: #263248;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      max-width: 540px;
-      margin: 0 auto;
-      padding: 14px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
-    .bs2-p5-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .bs2-p5-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .bs2-p5-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .bs2-p5-sub {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-    .bs2-p5-label {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #cbd5e1;
-    }
-    .bs2-p5-input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 14px;
-    }
-    .bs2-p5-btn {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .bs2-p5-btn:hover {
-      border-color: #3b82f6;
-    }
-    .bs2-p5-btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      justify-content: center;
-    }
-    .bs2-p5-btn.primary:hover {
-      background: var(--accent-hover);
-    }
-    .bs2-p5-btn.active {
-      background: #1e3a8a;
-      border-color: #60a5fa;
-    }
-    .bs2-p5-badge {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-    .bs2-p5-badge.ok {
-      color: #4ade80;
-      border-color: #15803d;
-    }
-    .bs2-p5-badge.warn {
-      color: #fbbf24;
-      border-color: #b45309;
-    }
-    .bs2-p5-item {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .bs2-p5-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-    .bs2-p5-meta {
-      font-size: 12px;
-      color: var(--muted);
-      word-break: break-word;
-    }
-    .bs2-p5-warn {
-      font-size: 12px;
-      color: #fcd34d;
-      background: rgba(217, 119, 6, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      padding: 7px 9px;
-      border-radius: 8px;
-    }
-    .bs2-p5-ai-box {
-      font-size: 12px;
-      color: #cbd5e1;
-      background: #111827;
-      border: 1px dashed #334155;
-      padding: 8px 10px;
-      border-radius: 8px;
-      white-space: pre-line;
-      line-height: 1.45;
-      word-break: break-word;
-    }
-    .bs2-p5-status {
-      font-size: 13px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-      white-space: pre-line;
-      max-height: 320px;
-      overflow-y: auto;
-      word-break: break-word;
-    }
-    .bs2-p5-hidden {
-      display: none !important;
-    }
-  </style>
-
-  <div class="bs2-p5-stack">
-    <div class="bs2-p5-card">
-      <h2 class="bs2-p5-title">Betting Sniper v2 — Part 5: AI Agent &amp; Journal</h2>
-      <p class="bs2-p5-sub">After entity matching, checks concrete sources and requires &gt;=2 source confirmation; otherwise flags missing news for manual check.</p>
-
-      <button type="button" class="bs2-p5-btn active" data-p5-tab="queue">
-        <span>Signals Queue &amp; AI News Verification</span>
-        <span id="p5-cnt-queue" class="bs2-p5-badge ok">0</span>
-      </button>
-      <button type="button" class="bs2-p5-btn" data-p5-tab="bankroll">
-        <span>Bankroll &amp; Staking</span>
-        <span id="p5-lbl-bankroll" class="bs2-p5-badge">1000.00</span>
-      </button>
-      <button type="button" class="bs2-p5-btn" data-p5-tab="journal">
-        <span>Bet Journal &amp; Performance</span>
-        <span id="p5-cnt-journal" class="bs2-p5-badge">0</span>
-      </button>
-      <button type="button" class="bs2-p5-btn" data-p5-tab="ailog">
-        <span>AI Agent Activity Log</span>
-        <span>LOG</span>
-      </button>
-    </div>
-
-    <div id="p5-sec-queue" class="bs2-p5-card">
-      <h3 class="bs2-p5-title">Incoming Signals &amp; 2-Source News Check</h3>
-      <button type="button" id="p5-btn-load-demo" class="bs2-p5-btn">
-        <span>Load Sample Signals (Level A &amp; Level B)</span>
-        <span>TEST</span>
-      </button>
-      <button type="button" id="p5-btn-ai-all" class="bs2-p5-btn primary">Run AI Verification on All Signals</button>
-      <div id="p5-list-queue" class="bs2-p5-stack"></div>
-    </div>
-
-    <div id="p5-sec-bankroll" class="bs2-p5-card bs2-p5-hidden">
-      <h3 class="bs2-p5-title">Bankroll Management</h3>
-      <label class="bs2-p5-label">
-        Current Bankroll Balance
-        <input id="p5-bankroll-input" type="number" step="10" min="10" class="bs2-p5-input" value="1000" />
-      </label>
-      <label class="bs2-p5-label">
-        Currency Label
-        <input id="p5-currency-input" type="text" maxlength="6" class="bs2-p5-input" value="EUR" />
-      </label>
-      <button type="button" id="p5-btn-save-bankroll" class="bs2-p5-btn primary">Update Bankroll</button>
-      <div id="p5-bankroll-summary" class="bs2-p5-status">Bankroll: 1000.00 EUR | Initial: 1000.00 EUR | Net P/L: +0.00 EUR (0.0%)</div>
-    </div>
-
-    <div id="p5-sec-journal" class="bs2-p5-card bs2-p5-hidden">
-      <h3 class="bs2-p5-title">Bet Journal &amp; Settlement</h3>
-      <div id="p5-journal-summary" class="bs2-p5-status">Settled: 0 | Wins: 0 | Losses: 0 | Net P/L: +0.00 | ROI: 0.0%</div>
-      <div id="p5-list-journal" class="bs2-p5-stack"></div>
-    </div>
-
-    <div id="p5-sec-ailog" class="bs2-p5-card bs2-p5-hidden">
-      <h3 class="bs2-p5-title">AI Agent Activity Log</h3>
-      <div id="p5-ai-log" class="bs2-p5-status">AI Agent idle. No keyword searches executed yet.</div>
-    </div>
-
-    <div class="bs2-p5-card">
-      <div id="p5-status" class="bs2-p5-status">Ready for Part 4 signals, 2-source AI news checks, and journal logging.</div>
-    </div>
-  </div>
-
-  <script>
-    (() => {
-      const JOURNAL_KEY = "bs2_journal_v1";
-      const BANKROLL_KEY = "bs2_bankroll_v1";
-      const DEFAULT_PROXY = "https://gvqphrpdeutrnofcrngn.supabase.co/functions/v1/proxy";
-
-      const POST_MATCH_SOURCES = {
-        football: [
-          { category: "OFFICIAL", name: "Premier League News", url: "https://www.premierleague.com/news" },
-          { category: "OFFICIAL", name: "UEFA Champions League News", url: "https://www.uefa.com/uefachampionsleague/news/" },
-          { category: "NEWS", name: "BBC Sport Football RSS", url: "https://feeds.bbci.co.uk/sport/football/rss.xml" },
-          { category: "NEWS", name: "Sky Sports Football", url: "https://www.skysports.com/football/news" },
-          { category: "SOCIAL", name: "Reddit r/soccer", url: "https://www.reddit.com/r/soccer/new.json?limit=20" }
-        ],
-        basketball: [
-          { category: "OFFICIAL", name: "NBA Official News", url: "https://www.nba.com/news" },
-          { category: "OFFICIAL", name: "EuroLeague News", url: "https://www.euroleaguebasketball.net/euroleague/news/" },
-          { category: "NEWS", name: "ESPN NBA", url: "https://www.espn.com/nba/" },
-          { category: "SOCIAL", name: "Reddit r/nba", url: "https://www.reddit.com/r/nba/new.json?limit=20" }
-        ],
-        hockey: [
-          { category: "OFFICIAL", name: "NHL Standings/News Feed", url: "https://api-web.nhle.com/v1/standings/now" },
-          { category: "OFFICIAL", name: "SHL Official News", url: "https://www.shl.se/nyheter" },
-          { category: "NEWS", name: "ESPN NHL", url: "https://www.espn.com/nhl/" },
-          { category: "SOCIAL", name: "Reddit r/hockey", url: "https://www.reddit.com/r/hockey/new.json?limit=20" }
-        ]
-      };
-
-      const TEAM_ALIASES = {
-        "man utd": ["manchester united", "man utd", "mufc"],
-        "manchester united": ["manchester united", "man utd", "mufc"],
-        "man city": ["manchester city", "man city", "mcfc"],
-        "tottenham": ["tottenham", "tottenham hotspur", "spurs"],
-        "tottenham hotspur": ["tottenham", "tottenham hotspur", "spurs"],
-        "wolves": ["wolves", "wolverhampton"],
-        "fc koln": ["koln", "cologne", "fc koln"]
-      };
-
-      const NEWS_KEYWORDS = ["injury", "injured", "doubt", "out", "suspension", "suspended", "lineup", "starting", "squad", "coach", "manager", "update"];
-
-      function loadBankroll() {
-        try {
-          const raw = localStorage.getItem(BANKROLL_KEY);
-          if (!raw) return { current: 1000, initial: 1000, currency: "EUR" };
-          const p = JSON.parse(raw);
-          return {
-            current: Number(p.current) || 1000,
-            initial: Number(p.initial) || Number(p.current) || 1000,
-            currency: String(p.currency || "EUR").slice(0, 6)
-          };
-        } catch (_) {
-          return { current: 1000, initial: 1000, currency: "EUR" };
-        }
-      }
-
-      function loadJournal() {
-        try {
-          const raw = localStorage.getItem(JOURNAL_KEY);
-          return raw ? JSON.parse(raw) : [];
-        } catch (_) {
-          return [];
-        }
-      }
-
-      const state = {
-        tab: "queue",
-        queue: [],
-        bankroll: loadBankroll(),
-        journal: loadJournal(),
-        aiLogs: []
-      };
-
-      const el = {
-        cntQueue: document.getElementById("p5-cnt-queue"),
-        lblBankroll: document.getElementById("p5-lbl-bankroll"),
-        cntJournal: document.getElementById("p5-cnt-journal"),
-        btnLoadDemo: document.getElementById("p5-btn-load-demo"),
-        btnAiAll: document.getElementById("p5-btn-ai-all"),
-        listQueue: document.getElementById("p5-list-queue"),
-        bankrollInput: document.getElementById("p5-bankroll-input"),
-        currencyInput: document.getElementById("p5-currency-input"),
-        btnSaveBankroll: document.getElementById("p5-btn-save-bankroll"),
-        bankrollSummary: document.getElementById("p5-bankroll-summary"),
-        journalSummary: document.getElementById("p5-journal-summary"),
-        listJournal: document.getElementById("p5-list-journal"),
-        aiLog: document.getElementById("p5-ai-log"),
-        status: document.getElementById("p5-status")
-      };
-
-      function logAi(msg) {
-        const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
-        state.aiLogs.unshift(line);
-        if (state.aiLogs.length > 180) state.aiLogs.pop();
-        el.aiLog.textContent = state.aiLogs.join("\n");
-      }
-
-      function saveBankroll() {
-        localStorage.setItem(BANKROLL_KEY, JSON.stringify(state.bankroll));
-      }
-
-      function saveJournal() {
-        localStorage.setItem(JOURNAL_KEY, JSON.stringify(state.journal));
-      }
-
-      function calcRecommendedStake(item) {
-        const kellyPct = Number(item.math?.kellyPct || 1.5);
-        const rawStake = state.bankroll.current * (kellyPct / 100);
-        const capStake = state.bankroll.current * 0.05;
-        return Number(Math.max(1, Math.min(rawStake, capStake)).toFixed(2));
-      }
-
-      function buildMatchers(item) {
-        const clean = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-        const hNorm = clean(item.homeTeam);
-        const aNorm = clean(item.awayTeam);
-        const homeTerms = new Set([hNorm, ...(TEAM_ALIASES[hNorm] || []), ...hNorm.split(" ").filter((w) => w.length > 2)]);
-        const awayTerms = new Set([aNorm, ...(TEAM_ALIASES[aNorm] || []), ...aNorm.split(" ").filter((w) => w.length > 2)]);
-        return {
-          homeTerms: [...homeTerms].filter(Boolean),
-          awayTerms: [...awayTerms].filter(Boolean)
-        };
-      }
-
-      async function checkSingleSourceForNews(proxyUrl, src, matchers) {
-        const endpoint = `${proxyUrl}?url=${encodeURIComponent(src.url)}`;
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 7000);
-        try {
-          const res = await fetch(endpoint, { signal: controller.signal });
-          clearTimeout(timer);
-          if (!res.ok) {
-            logAi(`NO ACCESS (${res.status}) -> [${src.category}] ${src.name}`);
-            return { source: src, reachable: false, teamMatched: false, newsKeywordMatched: false, confirmed: false };
-          }
-          const txt = (await res.text()).toLowerCase();
-          const teamMatched = [...matchers.homeTerms, ...matchers.awayTerms].some((t) => txt.includes(t));
-          const newsKeywordMatched = NEWS_KEYWORDS.some((kw) => txt.includes(kw));
-          const confirmed = teamMatched && newsKeywordMatched;
-          logAi(`CHECK -> [${src.category}] ${src.name}: teamMatch=${teamMatched}, newsKw=${newsKeywordMatched}, confirmed=${confirmed}`);
-          return { source: src, reachable: true, teamMatched, newsKeywordMatched, confirmed };
-        } catch (err) {
-          clearTimeout(timer);
-          logAi(`FAILED -> [${src.category}] ${src.name}: ${err.message || err}`);
-          return { source: src, reachable: false, teamMatched: false, newsKeywordMatched: false, confirmed: false };
-        }
-      }
-
-      async function runNewsVerification(item) {
-        const sp = POST_MATCH_SOURCES[item.sport] ? item.sport : "football";
-        const sources = POST_MATCH_SOURCES[sp];
-        const proxyUrl = window.BS2Config?.proxyUrl || DEFAULT_PROXY;
-        const matchers = buildMatchers(item);
-
-        logAi(`MATCHED KEYWORDS for ${item.homeTeam} vs ${item.awayTeam}: home=[${matchers.homeTerms.join(", ")}], away=[${matchers.awayTerms.join(", ")}]`);
-        logAi(`Verifying news across ${sources.length} configured sources (minimum required: 2 confirming sources).`);
-
-        const results = [];
-        for (const src of sources) {
-          results.push(await checkSingleSourceForNews(proxyUrl, src, matchers));
-        }
-
-        const confirmingSources = results.filter((r) => r.confirmed);
-        const hasTwoSourceProof = confirmingSources.length >= 2;
-
-        const summaryLines = [
-          hasTwoSourceProof
-            ? `VERIFIED (${confirmingSources.length}/${results.length} sources): ${confirmingSources.map((r) => r.source.name).join(", ")}`
-            : `MISSING CONFIRMED NEWS (${confirmingSources.length}/2 sources matched) — CHECK MANUALLY`,
-          ...results.map((r) => `• [${r.source.category}] ${r.source.name}: ${r.confirmed ? "CONFIRMED" : r.reachable ? "NO TEAM+NEWS HIT" : "UNAVAILABLE/TIMEOUT"}`)
-        ];
-
-        item.aiReport = {
-          verified: hasTwoSourceProof,
-          confirmCount: confirmingSources.length,
-          lines: summaryLines
-        };
-
-        if (!hasTwoSourceProof) {
-          logAi(`MISSING NEWS ALERT -> ${item.homeTeam} vs ${item.awayTeam}: found only ${confirmingSources.length} confirming source(s). Manual search required.`);
-          el.status.textContent = `Missing verified news (<2 sources) for ${item.homeTeam} vs ${item.awayTeam} — check manually.`;
-        } else {
-          logAi(`VERIFIED >=2 SOURCES -> ${item.homeTeam} vs ${item.awayTeam}: confirmed in ${confirmingSources.length} sources.`);
-          el.status.textContent = `News verified across ${confirmingSources.length} sources for ${item.homeTeam} vs ${item.awayTeam}.`;
-        }
-
-        renderAll();
-      }
-
-      function placeBetToJournal(index, forcedOverride = false) {
-        const item = state.queue[index];
-        if (!item) return;
-
-        if (item.tier === "LEVEL_B" && !forcedOverride) {
-          el.status.textContent = `Level B match (${item.homeTeam} vs ${item.awayTeam}) requires Manual Override due to missing data: ${(item.missing || []).join(", ")}.`;
-          return;
-        }
-
-        const stake = calcRecommendedStake(item);
-        if (stake > state.bankroll.current) {
-          el.status.textContent = "Insufficient bankroll for calculated stake.";
-          return;
-        }
-
-        const entry = {
-          id: `bet_${Date.now()}_${index}`,
-          match: `${item.homeTeam} vs ${item.awayTeam}`,
-          league: item.league,
-          market: item.market,
-          odds: Number(item.odds),
-          stake,
-          currency: state.bankroll.currency,
-          tier: item.tier,
-          overrideUsed: Boolean(forcedOverride),
-          missing: item.missing || [],
-          result: "OPEN",
-          pnl: 0,
-          createdAt: new Date().toLocaleString()
-        };
-
-        state.journal.unshift(entry);
-        state.queue.splice(index, 1);
-        saveJournal();
-        saveBankroll();
-        el.status.textContent = `Logged bet: ${entry.match} | Stake ${entry.stake} ${entry.currency} @ ${entry.odds}${forcedOverride ? " (Manual Override)" : ""}.`;
-        renderAll();
-      }
-
-      function settleBet(betId, outcome) {
-        const bet = state.journal.find((b) => b.id === betId);
-        if (!bet || bet.result !== "OPEN") return;
-
-        bet.result = outcome;
-        if (outcome === "WIN") {
-          bet.pnl = Number((bet.stake * (bet.odds - 1)).toFixed(2));
-        } else if (outcome === "LOSS") {
-          bet.pnl = Number((-bet.stake).toFixed(2));
-        } else {
-          bet.pnl = 0;
-        }
-
-        state.bankroll.current = Number((state.bankroll.current + bet.pnl).toFixed(2));
-        saveJournal();
-        saveBankroll();
-        el.status.textContent = `Settled ${bet.match} as ${outcome} (${bet.pnl >= 0 ? "+" : ""}${bet.pnl} ${bet.currency}). Bankroll: ${state.bankroll.current.toFixed(2)} ${bet.currency}.`;
-        renderAll();
-      }
-
-      function renderBankrollAndJournal() {
-        const cur = state.bankroll.currency;
-        const netTotal = state.bankroll.current - state.bankroll.initial;
-        const netPct = state.bankroll.initial > 0 ? (netTotal / state.bankroll.initial) * 100 : 0;
-
-        el.lblBankroll.textContent = `${state.bankroll.current.toFixed(0)} ${cur}`;
-        el.bankrollSummary.textContent = `Current Bankroll: ${state.bankroll.current.toFixed(2)} ${cur} | Initial: ${state.bankroll.initial.toFixed(2)} ${cur} | Net P/L: ${netTotal >= 0 ? "+" : ""}${netTotal.toFixed(2)} ${cur} (${netPct.toFixed(1)}%)`;
-
-        const settled = state.journal.filter((b) => b.result !== "OPEN");
-        const wins = settled.filter((b) => b.result === "WIN").length;
-        const losses = settled.filter((b) => b.result === "LOSS").length;
-        const totalStaked = settled.reduce((acc, b) => acc + b.stake, 0);
-        const settledPnl = settled.reduce((acc, b) => acc + b.pnl, 0);
-        const roi = totalStaked > 0 ? (settledPnl / totalStaked) * 100 : 0;
-
-        el.cntJournal.textContent = String(state.journal.length);
-        el.journalSummary.textContent = `Total Logged: ${state.journal.length} | Wins: ${wins} | Losses: ${losses} | Settled P/L: ${settledPnl >= 0 ? "+" : ""}${settledPnl.toFixed(2)} ${cur} | ROI: ${roi.toFixed(1)}%`;
-
-        el.listJournal.innerHTML = state.journal.length
-          ? state.journal.map((b) => `
-              <div class="bs2-p5-item">
-                <div class="bs2-p5-item-top">
-                  <span>${b.match}</span>
-                  <span class="bs2-p5-badge ${b.result === "WIN" ? "ok" : b.result === "LOSS" ? "warn" : ""}">${b.result}</span>
-                </div>
-                <div class="bs2-p5-meta">${b.league} | ${b.market} @ ${b.odds} | Stake: ${b.stake.toFixed(2)} ${b.currency} | P/L: ${b.pnl >= 0 ? "+" : ""}${b.pnl.toFixed(2)} ${b.currency}</div>
-                ${b.overrideUsed ? `<div class="bs2-p5-warn">Manual Override used on Level B (Missing: ${(b.missing || []).join(", ")})</div>` : ""}
-                ${b.result === "OPEN" ? `
-                  <button type="button" class="bs2-p5-btn" data-settle="${b.id}:WIN"><span>Mark as WIN</span><span>+</span></button>
-                  <button type="button" class="bs2-p5-btn" data-settle="${b.id}:LOSS"><span>Mark as LOSS</span><span>-</span></button>
-                  <button type="button" class="bs2-p5-btn" data-settle="${b.id}:VOID"><span>Mark as VOID / Refund</span><span>0</span></button>
-                ` : ""}
-              </div>
-            `).join("")
-          : `<div class="bs2-p5-meta">No bets logged in the journal yet.</div>`;
-
-        document.querySelectorAll("[data-settle]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const [id, outcome] = btn.getAttribute("data-settle").split(":");
-            settleBet(id, outcome);
-          });
-        });
-      }
-
-      function renderQueue() {
-        el.cntQueue.textContent = String(state.queue.length);
-        el.listQueue.innerHTML = state.queue.length
-          ? state.queue.map((item, idx) => {
-              const stake = calcRecommendedStake(item);
-              const isB = item.tier === "LEVEL_B";
-              const report = item.aiReport;
-              return `
-                <div class="bs2-p5-item">
-                  <div class="bs2-p5-item-top">
-                    <span>${item.homeTeam} vs ${item.awayTeam}</span>
-                    <span class="bs2-p5-badge ${isB ? "warn" : "ok"}">${isB ? "LEVEL B • REVIEW" : "LEVEL A • AUTO"}</span>
-                  </div>
-                  <div class="bs2-p5-meta">${item.league} | ${item.market} @ ${item.odds} | EV_low: +${((item.math?.evLow || 0.05) * 100).toFixed(1)}% | Stake: ${stake.toFixed(2)} ${state.bankroll.currency}</div>
-                  ${isB && (item.missing || []).length
-                    ? `<div class="bs2-p5-warn">Missing data: ${item.missing.join(", ")} — review carefully before placing.</div>`
-                    : ""}
-                  <button type="button" class="bs2-p5-btn" data-ai-idx="${idx}"><span>Verify News in &gt;=2 Sources</span><span>AI</span></button>
-                  ${report && !report.verified
-                    ? `<div class="bs2-p5-warn">Missing confirmed news (${report.confirmCount}/2 sources) — search manually before betting.</div>`
-                    : ""}
-                  ${report
-                    ? `<div class="bs2-p5-ai-box">${report.lines.join("\n")}</div>`
-                    : ""}
-                  ${!isB
-                    ? `<button type="button" class="bs2-p5-btn primary" data-place-idx="${idx}">Place Bet to Journal (${stake.toFixed(2)} ${state.bankroll.currency})</button>`
-                    : `
-                      <button type="button" class="bs2-p5-btn" data-override-idx="${idx}"><span>Manual Override — Place Level B Bet (${stake.toFixed(2)} ${state.bankroll.currency})</span><span>OVERRIDE</span></button>
-                      <button type="button" class="bs2-p5-btn" data-skip-idx="${idx}"><span>Skip Level B Signal</span><span>SKIP</span></button>
-                    `}
-                </div>
-              `;
-            }).join("")
-          : `<div class="bs2-p5-meta">No signals in queue. Run Part 4 or tap Load Sample Signals.</div>`;
-
-        document.querySelectorAll("[data-ai-idx]").forEach((btn) => {
-          btn.addEventListener("click", () => runNewsVerification(state.queue[Number(btn.getAttribute("data-ai-idx"))]));
-        });
-        document.querySelectorAll("[data-place-idx]").forEach((btn) => {
-          btn.addEventListener("click", () => placeBetToJournal(Number(btn.getAttribute("data-place-idx")), false));
-        });
-        document.querySelectorAll("[data-override-idx]").forEach((btn) => {
-          btn.addEventListener("click", () => placeBetToJournal(Number(btn.getAttribute("data-override-idx")), true));
-        });
-        document.querySelectorAll("[data-skip-idx]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const idx = Number(btn.getAttribute("data-skip-idx"));
-            const skipped = state.queue.splice(idx, 1)[0];
-            el.status.textContent = `Skipped Level B signal: ${skipped.homeTeam} vs ${skipped.awayTeam}.`;
-            renderAll();
-          });
-        });
-      }
-
-      function renderAll() {
-        renderQueue();
-        renderBankrollAndJournal();
-      }
-
-      function loadSampleQueue() {
-        state.queue = [
-          {
-            id: "q-a-1",
-            sport: "football",
-            league: "England Premier League",
-            homeTeam: "Manchester United",
-            awayTeam: "Nottingham Forest",
-            market: "Asian Handicap -0.5",
-            odds: 1.98,
-            tier: "LEVEL_A",
-            missing: [],
-            math: { evLow: 0.064, kellyPct: 2.1 }
-          },
-          {
-            id: "q-b-1",
-            sport: "football",
-            league: "Germany Bundesliga",
-            homeTeam: "FC Koln",
-            awayTeam: "Tottenham Hotspur",
-            market: "Over 2.5 Goals",
-            odds: 1.94,
-            tier: "LEVEL_B",
-            missing: ["cards", "referee"],
-            math: { evLow: 0.045, kellyPct: 1.4 }
-          }
-        ];
-        renderAll();
-      }
-
-      const tabs = {
-        queue: document.getElementById("p5-sec-queue"),
-        bankroll: document.getElementById("p5-sec-bankroll"),
-        journal: document.getElementById("p5-sec-journal"),
-        ailog: document.getElementById("p5-sec-ailog")
-      };
-
-      document.querySelectorAll("[data-p5-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const t = btn.getAttribute("data-p5-tab");
-          state.tab = t;
-          document.querySelectorAll("[data-p5-tab]").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          Object.entries(tabs).forEach(([k, sec]) => {
-            sec.classList.toggle("bs2-p5-hidden", k !== t);
-          });
-        });
-      });
-
-      el.btnLoadDemo.addEventListener("click", loadSampleQueue);
-      el.btnAiAll.addEventListener("click", async () => {
-        for (const item of state.queue) {
-          await runNewsVerification(item);
-        }
-        el.status.textContent = `Completed 2-source AI news checks on ${state.queue.length} queued signals.`;
-      });
-
-      el.btnSaveBankroll.addEventListener("click", () => {
-        const val = Math.max(10, Number(el.bankrollInput.value) || state.bankroll.current);
-        const cur = (el.currencyInput.value || "EUR").trim().slice(0, 6).toUpperCase();
-        state.bankroll = {
-          current: val,
-          initial: state.journal.length === 0 ? val : state.bankroll.initial,
-          currency: cur
-        };
-        saveBankroll();
-        el.status.textContent = `Bankroll updated to ${val.toFixed(2)} ${cur}.`;
-        renderAll();
-      });
-
-      window.addEventListener("bs2:to-part5", (e) => {
-        if (Array.isArray(e.detail)) {
-          state.queue = [...e.detail];
-          el.status.textContent = `Received ${state.queue.length} positive EV_low bets from Part 4.`;
-          renderAll();
-        }
-      });
-
-      el.bankrollInput.value = state.bankroll.current;
-      el.currencyInput.value = state.bankroll.currency;
-      renderAll();
     })();
   </script>
 </div>
