@@ -2137,3 +2137,187 @@
     })();
   </script>
 </div>
+<!-- =====================================================================
+     BETTING SNIPER v2 — SPORT ADAPTER BRIDGE (BASKETBALL & HOCKEY)
+     Connects SportAdapter.js & Basketball-v1.js to Part 2 & Part 3
+     ===================================================================== -->
+<div id="bs2-adapter-bridge" style="max-width:100%;margin:0;padding:0 12px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f1f5f9;background:#0b0f17;">
+  <div style="background:#111827;border:1px solid #263248;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+    <div style="font-size:15px;font-weight:700;">Basketball &amp; Hockey Adapter Sync (Strict Non-Imputation)</div>
+    <div id="bs2-adapter-status" style="font-size:13px;color:#94a3b8;background:#0f172a;border:1px solid #263248;border-radius:10px;padding:10px 12px;white-space:pre-line;">
+      Initializing adapter bridge...
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  (() => {
+    const BASE_BRANCH_URL = "https://raw.githack.com/jivkodragiev1984-debug/SniperSport/Basketball";
+    const MODULE_URL = `${BASE_BRANCH_URL}/Basketball-v1.js?ts=${Date.now()}`;
+    const ADAPTER_URL = `${BASE_BRANCH_URL}/SportAdapter.js?ts=${Date.now()}`;
+
+    const statusEl = document.getElementById("bs2-adapter-status");
+    const sharedReviewQueue = [];
+    const sharedLog = [];
+
+    let adapter = null;
+
+    function setStatus(msg) {
+      if (statusEl) statusEl.textContent = msg;
+    }
+
+    function normalizeSportKey(rawSport) {
+      const s = String(rawSport || "").toLowerCase();
+      if (s.includes("basket") || s.includes("bball") || s.includes("nba")) return "basketball";
+      if (s.includes("hockey") || s.includes("nhl") || s.includes("shl") || s.includes("liiga")) return "hockey";
+      return "other";
+    }
+
+    function mapFixtureForSportModule(fx) {
+      const sport = normalizeSportKey(fx?.sport);
+      const base = {
+        fixtureId: fx?.id || fx?.fixtureId || `fx_${Date.now()}`,
+        sport,
+        league: fx?.league || null,
+        homeTeam: fx?.homeTeam || null,
+        awayTeam: fx?.awayTeam || null,
+        marketType: fx?.marketType || fx?.market || "total_over",
+        line: fx?.line ?? null,
+        odds: fx?.odds ?? null
+      };
+
+      if (sport === "basketball") {
+        return {
+          ...base,
+          homePace: fx?.homePace ?? fx?.stats?.homePace ?? null,
+          awayPace: fx?.awayPace ?? fx?.stats?.awayPace ?? null,
+          homeOffRtg: fx?.homeOffRtg ?? fx?.stats?.homeOffRtg ?? null,
+          homeDefRtg: fx?.homeDefRtg ?? fx?.stats?.homeDefRtg ?? null,
+          awayOffRtg: fx?.awayOffRtg ?? fx?.stats?.awayOffRtg ?? null,
+          awayDefRtg: fx?.awayDefRtg ?? fx?.stats?.awayDefRtg ?? null,
+          playerAvgPoints: fx?.playerAvgPoints ?? fx?.stats?.playerAvgPoints ?? null,
+          playerMinutesAvg: fx?.playerMinutesAvg ?? fx?.stats?.playerMinutesAvg ?? null
+        };
+      }
+
+      if (sport === "hockey") {
+        return {
+          ...base,
+          marketType: fx?.marketType || "total_goals_over",
+          homeGoalsForAvg: fx?.homeGoalsForAvg ?? fx?.stats?.homeGoalsForAvg ?? null,
+          homeGoalsAgainstAvg: fx?.homeGoalsAgainstAvg ?? fx?.stats?.homeGoalsAgainstAvg ?? null,
+          awayGoalsForAvg: fx?.awayGoalsForAvg ?? fx?.stats?.awayGoalsForAvg ?? null,
+          awayGoalsAgainstAvg: fx?.awayGoalsAgainstAvg ?? fx?.stats?.awayGoalsAgainstAvg ?? null,
+          homeXgForAvg: fx?.homeXgForAvg ?? fx?.stats?.homeXgForAvg ?? null,
+          awayXgForAvg: fx?.awayXgForAvg ?? fx?.stats?.awayXgForAvg ?? null,
+          homeSogAvg: fx?.homeSogAvg ?? fx?.stats?.homeSogAvg ?? null,
+          awaySogAvg: fx?.awaySogAvg ?? fx?.stats?.awaySogAvg ?? null,
+          goalieSavePctFactor: fx?.goalieSavePctFactor ?? fx?.stats?.goalieSavePctFactor ?? null
+        };
+      }
+
+      return null;
+    }
+
+    function processIncomingFixtures(fixtures = []) {
+      if (!adapter || !Array.isArray(fixtures)) return;
+
+      const sportFixtures = fixtures
+        .map((fx) => ({ original: fx, mapped: mapFixtureForSportModule(fx) }))
+        .filter((item) => item.mapped !== null);
+
+      if (!sportFixtures.length) {
+        setStatus(
+          `Adapter ready. No basketball/hockey fixtures in current batch (${fixtures.length} total). ` +
+          `Shared reviewQueue: ${sharedReviewQueue.length}`
+        );
+        return;
+      }
+
+      const evaluations = sportFixtures.map(({ original, mapped }) => {
+        const evalRes = adapter.evaluateFixture(mapped);
+        return {
+          fixtureId: mapped.fixtureId,
+          sport: mapped.sport,
+          matchup: `${mapped.homeTeam || "?"} vs ${mapped.awayTeam || "?"}`,
+          ok: Boolean(evalRes?.ok),
+          reason: evalRes?.reason || null,
+          edge: evalRes?.evaluation?.edge ?? null,
+          originalId: original?.id || null
+        };
+      });
+
+      window.BS2SportAdapterState = {
+        evaluations,
+        reviewQueue: sharedReviewQueue.slice(),
+        activityLog: sharedLog.slice(),
+        updatedAt: Date.now()
+      };
+      window.BS2ReviewQueue = sharedReviewQueue.slice();
+      window.dispatchEvent(
+        new CustomEvent("bs2:sport-adapter-synced", { detail: window.BS2SportAdapterState })
+      );
+
+      const approvedCount = evaluations.filter((e) => e.ok).length;
+      const queuedCount = evaluations.filter((e) => !e.ok).length;
+      setStatus(
+        `Synced ${evaluations.length} basketball/hockey fixtures -> ` +
+        `Evaluated OK: ${approvedCount} | Queued/Incomplete: ${queuedCount} | ` +
+        `Total shared reviewQueue: ${sharedReviewQueue.length}`
+      );
+    }
+
+    async function initAdapterBridge() {
+      try {
+        const [mod, adapterMod] = await Promise.all([
+          import(MODULE_URL),
+          import(ADAPTER_URL)
+        ]);
+
+        const basketballModule =
+          typeof mod.BasketballModule === "function"
+            ? new mod.BasketballModule({ minValueEdge: 0.03 })
+            : null;
+
+        const hockeyModule =
+          typeof mod.HockeyModule === "function"
+            ? new mod.HockeyModule({ minValueEdge: 0.03 })
+            : null;
+
+        adapter = new adapterMod.SniperSportAdapter({
+          basketballModule,
+          hockeyModule,
+          sharedReviewQueue,
+          sharedLog
+        });
+
+        window.BS2SportAdapter = adapter;
+        setStatus("Adapter connected (BasketballModule + HockeyModule). Waiting for fixtures...");
+
+        if (Array.isArray(window.BS2Filter1Input) && window.BS2Filter1Input.length) {
+          processIncomingFixtures(window.BS2Filter1Input);
+        } else if (Array.isArray(window.BS2CollectedPool) && window.BS2CollectedPool.length) {
+          processIncomingFixtures(window.BS2CollectedPool);
+        }
+      } catch (err) {
+        setStatus(`Adapter bridge error: ${err.message || err}`);
+      }
+    }
+
+    window.addEventListener("bs2:scan-complete", (ev) => {
+      const pool = ev?.detail?.levelA && ev?.detail?.levelB
+        ? [...ev.detail.levelA, ...ev.detail.levelB]
+        : window.BS2CollectedPool || [];
+      processIncomingFixtures(pool);
+    });
+
+    window.addEventListener("bs2:to-filter1", (ev) => {
+      if (Array.isArray(ev?.detail)) {
+        processIncomingFixtures(ev.detail);
+      }
+    });
+
+    initAdapterBridge();
+  })();
+</script>
+</div>
